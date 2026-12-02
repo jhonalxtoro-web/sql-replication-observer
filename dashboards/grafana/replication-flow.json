@@ -1,0 +1,566 @@
+{
+  "uid": "replflow-overview",
+  "title": "Replication Flow Overview",
+  "description": "Backlog, latencia y estado por suscriptor de la replicación transaccional. Fuente: tablas monitor.* de ReplMonitor (solo lectura). Los umbrales son valores iniciales editables, no provienen de una referencia oficial: ajústelos a su carga. Throughput y latencia por segmento (tracer tokens) llegan en F3; no se muestran todavía.",
+  "tags": [
+    "sql-replication-observer",
+    "replicacion"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "grp",
+        "label": "Agrupación",
+        "type": "custom",
+        "query": "1m,5m,15m,1h",
+        "current": {
+          "selected": true,
+          "text": "5m",
+          "value": "5m"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "1m",
+            "value": "1m"
+          },
+          {
+            "selected": true,
+            "text": "5m",
+            "value": "5m"
+          },
+          {
+            "selected": false,
+            "text": "15m",
+            "value": "15m"
+          },
+          {
+            "selected": false,
+            "text": "1h",
+            "value": "1h"
+          }
+        ],
+        "hide": 0
+      },
+      {
+        "name": "publication",
+        "label": "Publicación",
+        "type": "query",
+        "datasource": {
+          "type": "mssql",
+          "uid": "replmonitor"
+        },
+        "query": "SELECT DISTINCT Publication FROM monitor.PendingCommands WHERE CollectedAtUtc >= DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0
+      },
+      {
+        "name": "subscriber",
+        "label": "Suscriptor",
+        "type": "query",
+        "datasource": {
+          "type": "mssql",
+          "uid": "replmonitor"
+        },
+        "query": "SELECT DISTINCT Subscriber FROM monitor.PendingCommands WHERE CollectedAtUtc >= DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Comandos pendientes (última recolección)",
+      "description": "Suma de comandos pendientes de la última recolección dentro del rango. Umbrales: amarillo 1.000, rojo 10.000 (alineados con la alerta de backlog prevista en F5; valores iniciales).",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos",
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 1000
+              },
+              {
+                "color": "red",
+                "value": 10000
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "-- Última recolección dentro del rango; solo cuenta, no lee payload\nSELECT SUM(PendingCmdCount) AS [Pendientes]\nFROM monitor.PendingCommands\nWHERE CollectedAtUtc = (SELECT MAX(CollectedAtUtc) FROM monitor.PendingCommands WHERE $__timeFilter(CollectedAtUtc))\n  AND Publication IN ($publication) AND Subscriber IN ($subscriber)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Tiempo estimado de entrega",
+      "description": "Máximo de segundos estimados por sp_replmonitorsubscriptionpendingcmds para entregar los comandos pendientes. Umbrales iniciales: 60 s amarillo, 300 s rojo.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos",
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT MAX(EstimatedProcessTimeSec) AS [Segundos]\nFROM monitor.PendingCommands\nWHERE CollectedAtUtc = (SELECT MAX(CollectedAtUtc) FROM monitor.PendingCommands WHERE $__timeFilter(CollectedAtUtc))\n  AND Publication IN ($publication) AND Subscriber IN ($subscriber)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Latencia máxima reportada",
+      "description": "Latencia más alta (segundos) que reporta sp_replmonitorhelpsubscription en la última recolección. Umbrales iniciales: 60 s amarillo, 300 s rojo; el Replication Monitor usa el umbral propio de cada publicación (columna latencythreshold).",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos",
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 60
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
+            ]
+          },
+          "mappings": []
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT MAX(OverallLatencySec) AS [Latencia]\nFROM monitor.ReplicationLatency\nWHERE CollectedAtUtc = (SELECT MAX(CollectedAtUtc) FROM monitor.ReplicationLatency WHERE $__timeFilter(CollectedAtUtc))\n  AND Source = 'monitor' AND Publication IN ($publication) AND Subscriber IN ($subscriber)"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Estado del colector",
+      "description": "Resultado de la última ejecución de monitor.usp_collect_subscriptions según monitor.Events: OK, WARN (algún backlog falló, p. ej. permisos) o ERROR.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Status$/",
+          "values": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos",
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "OK": {
+                  "text": "OK",
+                  "color": "green",
+                  "index": 0
+                },
+                "WARN": {
+                  "text": "WARN",
+                  "color": "yellow",
+                  "index": 1
+                },
+                "ERROR": {
+                  "text": "ERROR",
+                  "color": "red",
+                  "index": 2
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT TOP 1 Status\nFROM monitor.Events\nWHERE Component = N'collect_subscriptions'\nORDER BY EventId DESC"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Backlog por suscripción",
+      "description": "Comandos pendientes agrupados por intervalo (variable Agrupación; se toma el máximo del intervalo). Línea roja = umbral inicial de 10.000.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 10000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(CollectedAtUtc, '$grp'),\n       CONCAT(Publication, N' -> ', Subscriber, N'.', SubscriberDb) AS metric,\n       MAX(PendingCmdCount) AS value\nFROM monitor.PendingCommands\nWHERE $__timeFilter(CollectedAtUtc) AND Publication IN ($publication) AND Subscriber IN ($subscriber)\nGROUP BY $__timeGroup(CollectedAtUtc, '$grp'), CONCAT(Publication, N' -> ', Subscriber, N'.', SubscriberDb)\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Latencia por suscripción",
+      "description": "Latencia reportada por sp_replmonitorhelpsubscription (máximo por intervalo). Línea roja = umbral inicial de 300 s.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 300
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(CollectedAtUtc, '$grp'),\n       CONCAT(Publication, N' -> ', Subscriber, N'.', SubscriberDb) AS metric,\n       MAX(OverallLatencySec) AS value\nFROM monitor.ReplicationLatency\nWHERE $__timeFilter(CollectedAtUtc) AND Source = 'monitor' AND Publication IN ($publication) AND Subscriber IN ($subscriber)\nGROUP BY $__timeGroup(CollectedAtUtc, '$grp'), CONCAT(Publication, N' -> ', Subscriber, N'.', SubscriberDb)\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Estado actual por suscriptor",
+      "description": "Última recolección dentro del rango, unida por la misma marca de tiempo (AgentHealth, PendingCommands, ReplicationLatency).",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT h.Publication AS [Publicación], h.Subscriber AS [Suscriptor], h.SubscriberDb AS [BD suscriptora],\n       h.StatusName AS [Estado agente], h.LastDistSync AS [Última sincronización],\n       p.PendingCmdCount AS [Pendientes], p.EstimatedProcessTimeSec AS [Seg. estimados],\n       l.OverallLatencySec AS [Latencia (s)]\nFROM monitor.AgentHealth h\nOUTER APPLY (SELECT TOP 1 PendingCmdCount, EstimatedProcessTimeSec FROM monitor.PendingCommands x\n             WHERE x.CollectedAtUtc = h.CollectedAtUtc AND x.Publisher = h.Publisher AND x.PublisherDb = h.PublisherDb\n               AND x.Publication = h.Publication AND x.Subscriber = h.Subscriber AND x.SubscriberDb = h.SubscriberDb) p\nOUTER APPLY (SELECT TOP 1 OverallLatencySec FROM monitor.ReplicationLatency y\n             WHERE y.CollectedAtUtc = h.CollectedAtUtc AND y.Publisher = h.Publisher AND y.PublisherDb = h.PublisherDb\n               AND y.Publication = h.Publication AND y.Subscriber = h.Subscriber AND y.SubscriberDb = h.SubscriberDb\n               AND y.Source = 'monitor') l\nWHERE h.CollectedAtUtc = (SELECT MAX(CollectedAtUtc) FROM monitor.AgentHealth WHERE $__timeFilter(CollectedAtUtc))\n  AND h.Publication IN ($publication) AND h.Subscriber IN ($subscriber)\nORDER BY h.MonitorRanking DESC, h.Publication, h.Subscriber"
+        }
+      ]
+    }
+  ],
+  "links": []
+}

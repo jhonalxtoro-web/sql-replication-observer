@@ -1,0 +1,356 @@
+{
+  "uid": "agent-health",
+  "title": "Agent Health & Operations",
+  "description": "Salud del Distribution Agent y operación del colector. La correlación latencia vs RTT de red (NetworkCorrelation) queda fuera del núcleo de v1.",
+  "tags": [
+    "sql-replication-observer",
+    "agentes"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "1m",
+  "timezone": "browser",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "grp",
+        "label": "Agrupación",
+        "type": "custom",
+        "query": "1m,5m,15m,1h",
+        "current": {
+          "selected": true,
+          "text": "5m",
+          "value": "5m"
+        },
+        "options": [
+          {
+            "selected": false,
+            "text": "1m",
+            "value": "1m"
+          },
+          {
+            "selected": true,
+            "text": "5m",
+            "value": "5m"
+          },
+          {
+            "selected": false,
+            "text": "15m",
+            "value": "15m"
+          },
+          {
+            "selected": false,
+            "text": "1h",
+            "value": "1h"
+          }
+        ],
+        "hide": 0
+      },
+      {
+        "name": "publication",
+        "label": "Publicación",
+        "type": "query",
+        "datasource": {
+          "type": "mssql",
+          "uid": "replmonitor"
+        },
+        "query": "SELECT DISTINCT Publication FROM monitor.AgentHealth WHERE CollectedAtUtc >= DATEADD(DAY, -30, SYSUTCDATETIME()) ORDER BY 1",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "hide": 0
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "state-timeline",
+      "title": "Estado del Distribution Agent por suscripción",
+      "description": "Valor = monitorranking de sp_replmonitorhelpsubscription (publicación transaccional): 60 Error, 56 Advertencia rendimiento, 52 expira, 50 sin inicializar, 40 reintentando, 30 detenido sin error, 20 en ejecución. Se grafica el máximo (peor caso) del intervalo.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 9
+      },
+      "options": {
+        "showValue": "never",
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "20": {
+                  "text": "En ejecución",
+                  "color": "green",
+                  "index": 0
+                },
+                "30": {
+                  "text": "Detenido (sin error)",
+                  "color": "dark-green",
+                  "index": 1
+                },
+                "40": {
+                  "text": "Reintentando comando",
+                  "color": "orange",
+                  "index": 2
+                },
+                "50": {
+                  "text": "Suscripción sin inicializar",
+                  "color": "yellow",
+                  "index": 3
+                },
+                "52": {
+                  "text": "Advertencia: expiración",
+                  "color": "yellow",
+                  "index": 4
+                },
+                "56": {
+                  "text": "Advertencia: rendimiento crítico",
+                  "color": "orange",
+                  "index": 5
+                },
+                "60": {
+                  "text": "Error",
+                  "color": "red",
+                  "index": 6
+                }
+              }
+            }
+          ],
+          "custom": {
+            "fillOpacity": 80
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(CollectedAtUtc, '$grp'),\n       CONCAT(Publication, N' -> ', Subscriber, N'.', SubscriberDb) AS metric,\n       MAX(MonitorRanking) AS value\nFROM monitor.AgentHealth\nWHERE $__timeFilter(CollectedAtUtc) AND Publication IN ($publication)\nGROUP BY $__timeGroup(CollectedAtUtc, '$grp'), CONCAT(Publication, N' -> ', Subscriber, N'.', SubscriberDb)\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Estado actual de agentes",
+      "description": "Última recolección dentro del rango. Horas sin ejecutar y horas a la expiración frente a sus umbrales.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 24,
+        "h": 7
+      },
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT Publication AS [Publicación], Subscriber AS [Suscriptor], SubscriberDb AS [BD suscriptora],\n       AgentName AS [Agente], StatusName AS [Estado], Warning AS [Advertencia (máscara)],\n       LastDistSync AS [Última sincronización],\n       AgentNotRunningHours AS [Horas sin ejecutar], AgentNotRunningThresholdHours AS [Umbral (h)],\n       TimeToExpirationHours AS [Horas a expirar], ExpirationThresholdHours AS [Umbral expiración (h)]\nFROM monitor.AgentHealth\nWHERE CollectedAtUtc = (SELECT MAX(CollectedAtUtc) FROM monitor.AgentHealth WHERE $__timeFilter(CollectedAtUtc))\n  AND Publication IN ($publication)\nORDER BY MonitorRanking DESC, Publication, Subscriber"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Duración del colector",
+      "description": "Milisegundos por ejecución (monitor.Events). Sirve para medir el impacto del colector (criterio F3).",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT $__timeGroupAlias(EventTimeUtc, '$grp'),\n       Component AS metric,\n       MAX(DurationMs) AS value\nFROM monitor.Events\nWHERE $__timeFilter(EventTimeUtc) AND DurationMs IS NOT NULL\nGROUP BY $__timeGroup(EventTimeUtc, '$grp'), Component\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Errores y advertencias por tipo",
+      "description": "Agrupado por número de error. Un error de permisos en pendingcmds indica que el riesgo R-1 sigue abierto.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT Component AS [Componente], Status AS [Resultado], ErrorNumber AS [N.º de error],\n       COUNT(*) AS [Eventos], MAX(EventTimeUtc) AS [Último (UTC)]\nFROM monitor.Events\nWHERE Status IN ('WARN', 'ERROR') AND $__timeFilter(EventTimeUtc)\nGROUP BY Component, Status, ErrorNumber\nORDER BY COUNT(*) DESC"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Últimos eventos con advertencia o error",
+      "description": "Los mensajes ya vienen depurados (login y servidor enmascarados) y truncados a 400 caracteres.",
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "options": {
+        "showHeader": true
+      },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Sin datos"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT TOP 100 EventTimeUtc AS [Fecha (UTC)], Component AS [Componente], Status AS [Resultado],\n       ErrorNumber AS [N.º de error], ErrorMessage AS [Mensaje], Parameters AS [Parámetros]\nFROM monitor.Events\nWHERE Status IN ('WARN', 'ERROR') AND $__timeFilter(EventTimeUtc)\nORDER BY EventId DESC"
+        }
+      ]
+    }
+  ],
+  "links": []
+}

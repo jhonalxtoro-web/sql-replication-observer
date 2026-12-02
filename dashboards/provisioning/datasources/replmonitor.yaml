@@ -1,0 +1,22 @@
+# Datasource de Grafana hacia ReplMonitor (SOLO lectura).
+# Los valores salen de variables de entorno del contenedor (definidas en .env);
+# nada de credenciales en este archivo. Grafana interpola $VARIABLE en los valores.
+apiVersion: 1
+
+datasources:
+  - name: ReplMonitor
+    uid: replmonitor          # los dashboards referencian este uid
+    type: mssql
+    access: proxy
+    url: $REPL_SQL_HOST:$REPL_SQL_PORT
+    user: $GRAFANA_DS_USER
+    isDefault: true
+    editable: false
+    jsonData:
+      database: $REPL_MONITOR_DB
+      encrypt: $SQL_ENCRYPT   # disable | false | true
+      maxOpenConns: 5
+      maxIdleConns: 5
+      connMaxLifetime: 14400
+    secureJsonData:
+      password: $GRAFANA_DS_PASSWORD

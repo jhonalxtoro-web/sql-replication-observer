@@ -1,0 +1,43 @@
+# docker-compose.yml - Grafana para SQL Replication Observer (F4)
+# SQL Server NO va en este compose: el colector y ReplMonitor viven en el
+# Distribuidor real. Uso: cp .env.example .env  ->  editar  ->  docker compose up -d
+services:
+  grafana:
+    # Versión fija obligatoria (nunca "latest"); se define en .env.
+    image: grafana/grafana-oss:${GRAFANA_IMAGE_TAG:?Defina GRAFANA_IMAGE_TAG en .env con una versión fija verificada}
+    container_name: replobserver-grafana
+    restart: unless-stopped
+    user: "472:472"                      # usuario no root (UID del usuario grafana en la imagen)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      # Solo localhost por defecto. Para exponerlo: reverse proxy con TLS (SECURITY.md, sección 4).
+      - "${GRAFANA_BIND_ADDR:-127.0.0.1}:${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?Defina GF_SECURITY_ADMIN_PASSWORD en .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Variables que lee el provisioning del datasource (dashboards/provisioning/datasources)
+      REPL_SQL_HOST: ${REPL_SQL_HOST:?Defina REPL_SQL_HOST en .env}
+      REPL_SQL_PORT: ${REPL_SQL_PORT:-1433}
+      REPL_MONITOR_DB: ${REPL_MONITOR_DB:-ReplMonitor}
+      GRAFANA_DS_USER: ${GRAFANA_DS_USER:-Grafana_ReadOnly}
+      GRAFANA_DS_PASSWORD: ${GRAFANA_DS_PASSWORD:?Defina GRAFANA_DS_PASSWORD en .env}
+      SQL_ENCRYPT: ${SQL_ENCRYPT:-true}
+    volumes:
+      - ./dashboards/provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards/grafana:/var/lib/grafana/dashboards:ro
+      - grafana-storage:/var/lib/grafana
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  grafana-storage:

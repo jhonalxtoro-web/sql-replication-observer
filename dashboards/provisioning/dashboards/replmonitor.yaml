@@ -1,0 +1,13 @@
+# Carga automática de los dashboards versionados en dashboards/grafana/*.json
+apiVersion: 1
+
+providers:
+  - name: replmonitor
+    orgId: 1
+    folder: SQL Replication Observer
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false     # los cambios se hacen por PR sobre los JSON
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
