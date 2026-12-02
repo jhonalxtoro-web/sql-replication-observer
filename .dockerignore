@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+secrets/
+*.bak
+*.trn
+*.dump
+*.mdf
+*.ldf
+logs/
+docs/
+*.md

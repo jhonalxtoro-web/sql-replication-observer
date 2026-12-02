@@ -1,0 +1,33 @@
+# Secretos y configuración local (NUNCA versionar)
+.env
+.env.*
+!.env.example
+secrets/
+*.pfx
+*.key
+*.pem
+*.crt
+
+# Backups, dumps y datos
+*.bak
+*.trn
+*.dump
+*.mdf
+*.ldf
+*.ndf
+
+# Logs y temporales
+*.log
+logs/
+*.tmp
+
+# Editores / SO
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Datos persistentes de Grafana (si se monta volumen local)
+grafana-data/

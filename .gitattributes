@@ -1,0 +1,6 @@
+* text=auto
+*.sql text
+*.md text
+*.yaml text
+*.yml text
+*.json text
