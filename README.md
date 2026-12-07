@@ -21,6 +21,7 @@ solo lectura. Detalle y diagrama: [ARCHITECTURE.md](ARCHITECTURE.md). Seguridad:
 | Ruta | Contenido |
 | :--- | :--- |
 | `database/` | `01-schema.sql`, `02-procedures.sql`, `04-security-logins.sql`, `deploy-all.sql` (el job `03-jobs.sql` llega en F3) |
+| `lab/` | Laboratorio mínimo: instancia con replicación transaccional de prueba (publisher, distributor y subscriber en la misma instancia) |
 | `scripts/` | `maintenance.sql`, `test-permissions.sql`, `preflight-resultsets.sql` |
 | `dashboards/` | JSON de dashboards (`grafana/`) y provisioning (`provisioning/`) |
 | `docker-compose.yml`, `.env.example` | Grafana en contenedor y su configuración |
@@ -36,6 +37,8 @@ solo lectura. Detalle y diagrama: [ARCHITECTURE.md](ARCHITECTURE.md). Seguridad:
 | F5 | Alertas | Pendiente |
 | F6 | Hardening y escaneo Trivy | Pendiente |
 | F7 | README final, SETUP.md, CONTRIBUTING.md, release v1.0.0 | Pendiente |
+
+**Si aún no tiene una instancia con replicación, empiece por `lab/README.md`** (instalación limpia y scripts del laboratorio) y luego siga este checklist.
 
 **Checklist para la primera sesión en la máquina con SQL Server** (en este orden):
 
