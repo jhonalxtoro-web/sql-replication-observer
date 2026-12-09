@@ -45,6 +45,7 @@ agentes reintentan sin parar y el dominio **bloquea la cuenta**. Si la replicaci
 | 2 | `01-configure-distribution.sql` | Configura Distribuidor local y registra el Publisher |
 | 3 | `02-create-test-publication.sql` | Crea `ReplTestPub` con la tabla `Pedidos`, la publicación `ReplTestPub_Pub` y el snapshot |
 | 4 | `03-create-test-subscription.sql` | Crea `ReplTestSub` y la suscripción push (Distribution Agent continuo) |
+| 4b | `09-fix-job-owner.sql` | Cambia el propietario de los jobs a `sa` (evita fallos si el dominio no es alcanzable) y arranca los agentes |
 | 5 | `04-validate-replication.sql` | Comprueba jobs, estado, pendientes y que una fila nueva llegue al suscriptor |
 
 Ejemplo (Windows, `cmd`):

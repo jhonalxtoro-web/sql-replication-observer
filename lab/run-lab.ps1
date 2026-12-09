@@ -77,6 +77,7 @@ try {
         Invoke-Sql "01 Distribuidor local"      $labDir "01-configure-distribution.sql"
         Invoke-Sql "02 Publicacion de prueba"   $labDir "02-create-test-publication.sql"
         Invoke-Sql "03 Suscripcion de prueba"   $labDir "03-create-test-subscription.sql"
+        Invoke-Sql "09 Propietario de jobs = sa y arranque de agentes" $labDir "09-fix-job-owner.sql" -NoBatchExit
         Write-Host "`nEsperando 90 s a que el snapshot se genere y se aplique..." -ForegroundColor Yellow
         Start-Sleep -Seconds 90
         Invoke-Sql "04 Validacion de la replica" $labDir "04-validate-replication.sql" -NoBatchExit
