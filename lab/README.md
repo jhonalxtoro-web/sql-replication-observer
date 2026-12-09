@@ -23,21 +23,21 @@ pero los procedimientos `sp_replmonitor*` se usan igual.
 pasa a sqlcmd como variables de entorno del proceso (se eliminan al terminar). Escrito, sin ejecutar.
 
 ```
-powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Lab
-powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Observer
-powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Backlog -Rows 5000
-powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Drain
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -Stage Lab
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -Stage Observer
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -Stage Backlog -Rows 5000
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -Stage Drain
 ```
 
 Etapas: `Lab` (00-04), `Observer` (preflight, deploy-all, test-permissions, primera recolección), `All` (ambas),
-`Backlog` (05) y `Drain` (06). Si prefiere ir a mano, siga la sección 2.
+`Backlog` (05), `Drain` (06), `Diagnose` (07) y `Stop` (08). Si prefiere ir a mano, siga la sección 2.
 
 ## 2. Montar la replicación (desde esta carpeta, con sqlcmd)
 
-Cuentas y contraseñas: los scripts 02 y 03 piden `AgentLogin` y `AgentPassword` en tiempo de ejecución. Use su
-propia cuenta de Windows (`EQUIPO\usuario`); necesita escritura en la carpeta ReplData de la instancia.
-Solo laboratorio. Evite dejar la contraseña en el historial: puede definirla antes como variable de entorno de
-la sesión en lugar de pasarla con `-v`.
+Cuentas: los agentes del laboratorio corren con la **cuenta del servicio SQL Server Agent**: no se pide ni se
+guarda ninguna contraseña. **No use su cuenta de dominio personal** para los agentes: si la clave falla, los
+agentes reintentan sin parar y el dominio **bloquea la cuenta**. Si la replicación falla,
+`07-diagnose.sql` muestra el motivo; `08-stop-agents.sql` detiene los agentes.
 
 | Orden | Script | Qué hace |
 | :-: | :--- | :--- |
@@ -52,8 +52,8 @@ Ejemplo (Windows, `cmd`):
 ```
 sqlcmd -S .\MIINSTANCIA -E -i 00-prereq-check.sql
 sqlcmd -S .\MIINSTANCIA -E -b -i 01-configure-distribution.sql
-sqlcmd -S .\MIINSTANCIA -E -b -i 02-create-test-publication.sql -v AgentLogin="EQUIPO\usuario" AgentPassword="..."
-sqlcmd -S .\MIINSTANCIA -E -b -i 03-create-test-subscription.sql -v AgentLogin="EQUIPO\usuario" AgentPassword="..."
+sqlcmd -S .\MIINSTANCIA -E -b -i 02-create-test-publication.sql
+sqlcmd -S .\MIINSTANCIA -E -b -i 03-create-test-subscription.sql
 sqlcmd -S .\MIINSTANCIA -E -i 04-validate-replication.sql
 ```
 
