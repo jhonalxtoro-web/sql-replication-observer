@@ -23,7 +23,7 @@
 param(
     [Parameter(Mandatory)][string]$Server,
     [Parameter(Mandatory)][string]$AgentLogin,
-    [ValidateSet('Lab', 'Observer', 'All', 'Backlog', 'Drain')][string]$Stage = 'Lab',
+    [ValidateSet('Lab', 'Observer', 'All', 'Backlog', 'Drain', 'Diagnose')][string]$Stage = 'Lab',
     [string]$DistributionDb = 'distribution',
     [int]$Rows = 5000
 )
@@ -112,6 +112,11 @@ try {
     }
     if ($Stage -eq 'Drain') {
         Invoke-Sql "06 Vaciar backlog" $labDir "06-backlog-drain.sql"
+    }
+
+    if ($Stage -eq 'Diagnose') {
+        Write-Host "`n=== 07 Diagnostico (solo lectura) ===" -ForegroundColor Cyan
+        & sqlcmd -S $Server -E -W -i (Join-Path $labDir '07-diagnose.sql')
     }
 
     Write-Host "`nListo: etapa '$Stage' completada." -ForegroundColor Green

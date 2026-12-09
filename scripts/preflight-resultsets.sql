@@ -8,7 +8,8 @@
    Esperado (documentacion Microsoft, SQL Server 2017+):
      sp_replmonitorhelppublisher     : 5 columnas
         publisher, distribution_db, status, warning, publicationcount
-     sp_replmonitorhelpsubscription  : 30 columnas
+     sp_replmonitorhelpsubscription  : 30 columnas segun la documentacion; SQL Server 2016 SP2 devuelve 32
+        (agrega al final: logreaderagentname, publisher). 02-procedures.sql acepta ambas variantes.
         status, warning, subscriber, subscriber_db, publisher_db, publication,
         publication_type, subtype, latency, latencythreshold, agentnotrunning,
         agentnotrunningthreshold, timetoexpiration, expirationthreshold,

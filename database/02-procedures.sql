@@ -99,38 +99,66 @@ BEGIN
             distributionagentjobid binary(16) NULL, mergeagentjobid binary(16) NULL,
             distributionagentid int NULL, distributionagentprofileid int NULL,
             mergeagentid int NULL, mergeagentprofileid int NULL,
-            Publisher sysname NULL        -- columna propia, se completa despues del INSERT ... EXEC
+            logreaderagentname sysname NULL, publisher_ret sysname NULL,   -- columnas 31-32: las devuelve SQL Server 2016 SP2; la documentacion lista solo 30
+            PubName sysname NULL          -- columna propia, se completa despues del INSERT ... EXEC
         );
 
         CREATE TABLE #pend (pendingcmdcount int NULL, estimatedprocesstime int NULL);
 
-        /* 3) Publishers que usan este Distribuidor */
-        INSERT INTO #pubs (publisher, distribution_db, status, warning, publicationcount)
-        EXEC @procPub;
+        /* 3) Publishers que usan este Distribuidor. Si el resultado no coincide con el contrato
+              documentado, se continua sin lista y se llama a helpsubscription sin @publisher. */
+        BEGIN TRY
+            INSERT INTO #pubs (publisher, distribution_db, status, warning, publicationcount)
+            EXEC @procPub;
+        END TRY
+        BEGIN CATCH
+            IF ERROR_NUMBER() <> 213 THROW;   -- 213 = numero de columnas distinto al esperado
+        END CATCH
+        IF NOT EXISTS (SELECT 1 FROM #pubs) INSERT INTO #pubs (publisher) VALUES (NULL);
 
         /* 4) Suscripciones transaccionales por Publisher */
         DECLARE cPub CURSOR LOCAL FAST_FORWARD FOR
-            SELECT publisher FROM #pubs WHERE publisher IS NOT NULL;
+            SELECT publisher FROM #pubs;
         OPEN cPub;
         FETCH NEXT FROM cPub INTO @pub;
         WHILE @@FETCH_STATUS = 0
         BEGIN
-            INSERT INTO #subs
-            (
-                status, warning, subscriber, subscriber_db, publisher_db, publication, publication_type, subtype,
-                latency, latencythreshold, agentnotrunning, agentnotrunningthreshold,
-                timetoexpiration, expirationthreshold, last_distsync, distribution_agentname,
-                mergeagentname, mergesubscriptionfriendlyname, mergeagentlocation, mergeconnectiontype,
-                mergePerformance, mergerunspeed, mergerunduration, monitorranking,
-                distributionagentjobid, mergeagentjobid, distributionagentid, distributionagentprofileid,
-                mergeagentid, mergeagentprofileid
-            )
-            EXEC @procSub @publisher = @pub, @publication_type = 0;   -- 0 = transaccional
+            BEGIN TRY
+                INSERT INTO #subs
+                (
+                    status, warning, subscriber, subscriber_db, publisher_db, publication, publication_type, subtype,
+                    latency, latencythreshold, agentnotrunning, agentnotrunningthreshold,
+                    timetoexpiration, expirationthreshold, last_distsync, distribution_agentname,
+                    mergeagentname, mergesubscriptionfriendlyname, mergeagentlocation, mergeconnectiontype,
+                    mergePerformance, mergerunspeed, mergerunduration, monitorranking,
+                    distributionagentjobid, mergeagentjobid, distributionagentid, distributionagentprofileid,
+                    mergeagentid, mergeagentprofileid,
+                    logreaderagentname, publisher_ret
+                )
+                EXEC @procSub @publisher = @pub, @publication_type = 0;   -- 0 = transaccional (variante de 32 columnas)
+            END TRY
+            BEGIN CATCH
+                IF ERROR_NUMBER() <> 213 THROW;   -- 213 = numero de columnas distinto: probar la variante documentada
+                INSERT INTO #subs
+                (
+                    status, warning, subscriber, subscriber_db, publisher_db, publication, publication_type, subtype,
+                    latency, latencythreshold, agentnotrunning, agentnotrunningthreshold,
+                    timetoexpiration, expirationthreshold, last_distsync, distribution_agentname,
+                    mergeagentname, mergesubscriptionfriendlyname, mergeagentlocation, mergeconnectiontype,
+                    mergePerformance, mergerunspeed, mergerunduration, monitorranking,
+                    distributionagentjobid, mergeagentjobid, distributionagentid, distributionagentprofileid,
+                    mergeagentid, mergeagentprofileid
+                )
+                EXEC @procSub @publisher = @pub, @publication_type = 0;   -- variante de 30 columnas
+            END CATCH
 
-            UPDATE #subs SET Publisher = @pub WHERE Publisher IS NULL;
+            UPDATE #subs SET PubName = COALESCE(publisher_ret, @pub) WHERE PubName IS NULL;
             FETCH NEXT FROM cPub INTO @pub;
         END
         CLOSE cPub; DEALLOCATE cPub;
+
+        IF EXISTS (SELECT 1 FROM #subs WHERE PubName IS NULL)
+            THROW 50003, N'No se pudo determinar el Publisher de alguna suscripcion.', 1;
 
         /* 5) Validar el filtro opcional contra el catalogo real y aplicarlo */
         IF @Publication IS NOT NULL
@@ -149,31 +177,31 @@ BEGIN
             (CollectedAtUtc, AgentType, AgentName, Publisher, PublisherDb, Publication, Subscriber, SubscriberDb,
              Status, StatusName, Warning, MonitorRanking, LastDistSync,
              AgentNotRunningHours, AgentNotRunningThresholdHours, TimeToExpirationHours, ExpirationThresholdHours)
-        SELECT @now, 'Distribution', distribution_agentname, Publisher, publisher_db, publication, subscriber, subscriber_db,
+        SELECT @now, 'Distribution', distribution_agentname, PubName, publisher_db, publication, subscriber, subscriber_db,
                status,
                CASE status WHEN 1 THEN 'Started' WHEN 2 THEN 'Stopped/Succeeded' WHEN 3 THEN 'In progress'
                            WHEN 4 THEN 'Idle' WHEN 5 THEN 'Retrying' WHEN 6 THEN 'Failed' END,
                warning, monitorranking, last_distsync,
                agentnotrunning, agentnotrunningthreshold, timetoexpiration, expirationthreshold
         FROM #subs
-        WHERE Publisher IS NOT NULL;
+        WHERE PubName IS NOT NULL;
 
         INSERT monitor.ReplicationLatency
             (CollectedAtUtc, Publisher, PublisherDb, Publication, Subscriber, SubscriberDb, Source,
              OverallLatencySec, LatencyThresholdSec)
-        SELECT @now, Publisher, publisher_db, publication, subscriber, subscriber_db, 'monitor',
+        SELECT @now, PubName, publisher_db, publication, subscriber, subscriber_db, 'monitor',
                latency, latencythreshold
         FROM #subs
-        WHERE Publisher IS NOT NULL;
+        WHERE PubName IS NOT NULL;
 
         COMMIT TRANSACTION;
 
         /* 7) Comandos pendientes: una llamada por suscripcion push/pull.
               Un fallo en una suscripcion no detiene el resto (se registra WARN). */
         DECLARE cSub CURSOR LOCAL FAST_FORWARD FOR
-            SELECT Publisher, publisher_db, publication, subscriber, subscriber_db, subtype
+            SELECT PubName, publisher_db, publication, subscriber, subscriber_db, subtype
             FROM #subs
-            WHERE publication_type = 0 AND subtype IN (0, 1) AND Publisher IS NOT NULL;
+            WHERE publication_type = 0 AND subtype IN (0, 1) AND PubName IS NOT NULL;
         OPEN cSub;
         FETCH NEXT FROM cSub INTO @pub, @pdb, @pubn, @sub, @sdb, @st;
         WHILE @@FETCH_STATUS = 0

@@ -26,16 +26,23 @@ BEGIN
 END
 ELSE PRINT N'Base de distribucion ya existe.';
 
-IF NOT EXISTS (SELECT 1 FROM sys.servers WHERE is_publisher = 1 AND name = @server)
-BEGIN
+GO
+
+-- Registrar el Publisher. En 2016 SP2, sys.servers solo muestra 'repl_distributor' (is_publisher = 0),
+-- por eso no se usa para decidir: se intenta registrar y se tolera "ya definido" (idempotente).
+DECLARE @server sysname = CONVERT(sysname, SERVERPROPERTY('ServerName'));
+BEGIN TRY
     EXEC sp_adddistpublisher @publisher = @server, @distribution_db = N'distribution', @security_mode = 1;
     PRINT N'Publisher registrado.';
-END
-ELSE PRINT N'Publisher ya registrado.';
+END TRY
+BEGIN CATCH
+    IF ERROR_MESSAGE() LIKE N'%already%' PRINT N'Publisher ya registrado.';
+    ELSE THROW;
+END CATCH
 GO
 
 -- Verificacion
 SELECT name AS BaseDistribucion, is_distributor FROM sys.databases WHERE is_distributor = 1;
-SELECT name AS Servidor, is_distributor, is_publisher FROM sys.servers WHERE is_distributor = 1 OR is_publisher = 1;
+EXEC sp_helpdistpublisher;
 PRINT N'01: OK. Siga con 02-create-test-publication.sql';
 GO

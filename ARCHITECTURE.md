@@ -116,6 +116,10 @@ Esquema `monitor` en la base `ReplMonitor`. Todas las tablas llevan `CollectedAt
 - **Contrato de columnas:** `INSERT ... EXEC` exige el mismo número y orden de columnas que devuelve la
   versión instalada. Las tablas temporales siguen la documentación de Microsoft; `scripts/preflight-resultsets.sql`
   permite comprobarlo antes de la primera ejecución.
+- **Columnas reales vs documentacion:** en SQL Server 2016 SP2, `sp_replmonitorhelpsubscription` devuelve 32 columnas (agrega
+  `logreaderagentname` y `publisher`), no las 30 de la documentacion. El colector prueba primero 32 y, si SQL Server responde
+  con el error 213 (numero de columnas), usa la variante documentada de 30. Si `sp_replmonitorhelppublisher` no coincide, se llama
+  a `helpsubscription` sin `@publisher`.
 - **Latencia en F2:** `ReplicationLatency` se llena con la columna `latency` de `sp_replmonitorhelpsubscription`
   (`Source = 'monitor'`). La latencia por segmento con tracer tokens (`Source = 'tracer'`) llega en F3.
 - **Resiliencia:** si falla `pendingcmds` en una suscripción, se registra `WARN` en `Events` y se continúa
