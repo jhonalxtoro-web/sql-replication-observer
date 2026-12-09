@@ -17,6 +17,21 @@ pero los procedimientos `sp_replmonitor*` se usan igual.
 4. Instale **SSMS** (incluye `sqlcmd`, o instale las utilidades de línea de comandos por separado).
 5. Compruebe que el servicio **SQL Server Agent** está en ejecución y en inicio **Automático**.
 
+## Ruta rápida: script único (PowerShell)
+
+`run-lab.ps1` ejecuta la secuencia con parada ante el primer error, pide las contraseñas sin mostrarlas y las
+pasa a sqlcmd como variables de entorno del proceso (se eliminan al terminar). Escrito, sin ejecutar.
+
+```
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Lab
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Observer
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Backlog -Rows 5000
+powershell -ExecutionPolicy Bypass -File .\run-lab.ps1 -Server ".\MIINSTANCIA" -AgentLogin "EQUIPO\usuario" -Stage Drain
+```
+
+Etapas: `Lab` (00-04), `Observer` (preflight, deploy-all, test-permissions, primera recolección), `All` (ambas),
+`Backlog` (05) y `Drain` (06). Si prefiere ir a mano, siga la sección 2.
+
 ## 2. Montar la replicación (desde esta carpeta, con sqlcmd)
 
 Cuentas y contraseñas: los scripts 02 y 03 piden `AgentLogin` y `AgentPassword` en tiempo de ejecución. Use su
