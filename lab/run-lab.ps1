@@ -22,8 +22,8 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Server,
-    [Parameter(Mandatory)][string]$AgentLogin,
-    [ValidateSet('Lab', 'Observer', 'All', 'Backlog', 'Drain', 'Diagnose')][string]$Stage = 'Lab',
+    [string]$AgentLogin = '',   # OBSOLETO: se ignora; el laboratorio usa la cuenta del servicio SQL Server Agent
+    [ValidateSet('Lab', 'Observer', 'All', 'Backlog', 'Drain', 'Diagnose', 'Stop')][string]$Stage = 'Lab',
     [string]$DistributionDb = 'distribution',
     [int]$Rows = 5000
 )
@@ -68,10 +68,9 @@ try {
     if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) { throw "sqlcmd no esta en el PATH. Instale SSMS o las utilidades de linea de comandos." }
 
     $env:DistributionDb = $DistributionDb
-    $env:AgentLogin     = $AgentLogin
 
     if ($Stage -in 'Lab', 'All') {
-        $env:AgentPassword = Read-Secret "Contrasena de $AgentLogin (agentes de replicacion)"
+        if ($AgentLogin) { Write-Host "Aviso: -AgentLogin se ignora. Los agentes usan la cuenta del servicio SQL Server Agent (sin contrasena)." -ForegroundColor Yellow }
 
         Invoke-Sql "00 Prerrequisitos" $labDir "00-prereq-check.sql" -NoBatchExit
         Confirm-Continue "La tabla no muestra FAIL y desea continuar?"
@@ -114,6 +113,11 @@ try {
         Invoke-Sql "06 Vaciar backlog" $labDir "06-backlog-drain.sql"
     }
 
+    if ($Stage -eq 'Stop') {
+        Write-Host "`n=== 08 Detener y deshabilitar agentes del laboratorio ===" -ForegroundColor Cyan
+        & sqlcmd -S $Server -E -W -i (Join-Path $labDir '08-stop-agents.sql')
+    }
+
     if ($Stage -eq 'Diagnose') {
         Write-Host "`n=== 07 Diagnostico (solo lectura) ===" -ForegroundColor Cyan
         & sqlcmd -S $Server -E -W -i (Join-Path $labDir '07-diagnose.sql')
@@ -122,7 +126,7 @@ try {
     Write-Host "`nListo: etapa '$Stage' completada." -ForegroundColor Green
 }
 finally {
-    foreach ($v in 'AgentPassword', 'CollectorPassword', 'GrafanaPassword', 'AgentLogin', 'DistributionDb',
+    foreach ($v in 'CollectorPassword', 'GrafanaPassword', 'DistributionDb',
                    'Publisher', 'Subscriber', 'PublisherDb', 'Publication', 'SubscriberDb', 'Rows') {
         Remove-Item "Env:$v" -ErrorAction SilentlyContinue
     }

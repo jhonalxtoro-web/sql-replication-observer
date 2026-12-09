@@ -1,14 +1,14 @@
 /* =============================================================================
    02-create-test-publication.sql  -  Base ReplTestPub y publicacion transaccional
-   Estado: ESCRITO, NO EJECUTADO.   Idempotente: si.
-   Variables sqlcmd OBLIGATORIAS (se piden en tiempo de ejecucion, no se guardan):
-       AgentLogin    cuenta de Windows para los agentes, p. ej. MIEQUIPO\miusuario
-       AgentPassword su contrasena
-   La documentacion de Microsoft exige credenciales de Windows al crear el Snapshot
-   Agent y el Log Reader Agent, y recomienda pasarlas en tiempo de ejecucion.
-   SOLO LABORATORIO: use una cuenta con permiso de escritura en la carpeta ReplData.
-   Uso: sqlcmd -S <instancia> -E -b -i 02-create-test-publication.sql ^
-              -v AgentLogin="MIEQUIPO\miusuario" AgentPassword="..."
+   Estado: ESCRITO, NO EJECUTADO tras el cambio.   Idempotente: si.
+   Los agentes (Log Reader y Snapshot) se crean SIN credenciales: se ejecutan con la cuenta
+   del servicio SQL Server Agent. Asi no se guarda ninguna contrasena de Windows ni se usa
+   una cuenta de dominio personal (los reintentos con clave erronea bloquean la cuenta).
+   Documentacion (sp_addpublication_snapshot): si job_password es NULL y quien crea el
+   snapshot es sysadmin, se usa la cuenta con la que corre SQL Server Agent.
+   Para sp_addlogreader_agent, job_login/job_password tienen valor por defecto NULL; si SQL Server
+   rechaza el NULL en tu version, se crea una cuenta local dedicada para el laboratorio.
+   Uso: sqlcmd -S <instancia> -E -b -i 02-create-test-publication.sql
    ============================================================================= */
 :on error exit
 SET NOCOUNT ON;
@@ -50,8 +50,7 @@ GO
 -- Log Reader Agent (uno por base publicada)
 IF NOT EXISTS (SELECT 1 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
                WHERE c.name = N'REPL-LogReader' AND j.name LIKE N'%ReplTestPub%')
-    EXEC sp_addlogreader_agent @job_login = N'$(AgentLogin)', @job_password = N'$(AgentPassword)',
-                               @publisher_security_mode = 1;
+    EXEC sp_addlogreader_agent @job_login = NULL, @job_password = NULL, @publisher_security_mode = 1;
 GO
 
 -- Publicacion transaccional continua
@@ -66,8 +65,7 @@ GO
 IF NOT EXISTS (SELECT 1 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
                WHERE c.name = N'REPL-Snapshot' AND j.name LIKE N'%ReplTestPub_Pub%')
     EXEC sp_addpublication_snapshot @publication = N'ReplTestPub_Pub',
-         @job_login = N'$(AgentLogin)', @job_password = N'$(AgentPassword)',
-         @publisher_security_mode = 1;
+         @job_login = NULL, @job_password = NULL, @publisher_security_mode = 1;
 GO
 
 -- Articulo: tabla Pedidos
