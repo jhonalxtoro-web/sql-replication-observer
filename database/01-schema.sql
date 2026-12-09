@@ -1,11 +1,11 @@
 /* =============================================================================
    01-schema.sql  -  Esquema y tablas de ReplMonitor
    Fase: F2   |   Estado: ESCRITO, NO EJECUTADO (pendiente de prueba local)
-   Propósito  : Crear la base ReplMonitor, el esquema [monitor] y las tablas de
+   Proposito  : Crear la base ReplMonitor, el esquema [monitor] y las tablas de
                 historial. Solo contadores y metadatos; NUNCA payload de comandos.
    Permisos   : Ejecutar con un sysadmin (crea la base de datos).
-   Impacto    : Bajo. Crea objetos pequeños; sin carga sobre el Distribuidor.
-   Idempotente: Sí (se puede ejecutar varias veces).
+   Impacto    : Bajo. Crea objetos pequenos; sin carga sobre el Distribuidor.
+   Idempotente: Si (se puede ejecutar varias veces).
    Requisitos : SQL Server 2016 SP1 o superior (CREATE OR ALTER se usa en 02).
    ============================================================================= */
 SET NOCOUNT ON;
@@ -14,7 +14,7 @@ GO
 IF DB_ID(N'ReplMonitor') IS NULL
 BEGIN
     CREATE DATABASE [ReplMonitor];
-    -- Historial de métricas: no requiere recuperación a un punto en el tiempo.
+    -- Historial de metricas: no requiere recuperacion a un punto en el tiempo.
     ALTER DATABASE [ReplMonitor] SET RECOVERY SIMPLE;
 END
 GO
@@ -26,7 +26,7 @@ IF SCHEMA_ID(N'monitor') IS NULL
     EXEC (N'CREATE SCHEMA [monitor] AUTHORIZATION [dbo];');
 GO
 
-/* ---- Configuración (clave/valor) ------------------------------------------ */
+/* ---- Configuracion (clave/valor) ------------------------------------------ */
 IF OBJECT_ID(N'monitor.Config', N'U') IS NULL
 BEGIN
     CREATE TABLE monitor.Config
@@ -41,16 +41,16 @@ GO
 IF NOT EXISTS (SELECT 1 FROM monitor.Config WHERE ConfigKey = N'DistributionDb')
     INSERT monitor.Config (ConfigKey, ConfigValue, Description)
     VALUES (N'DistributionDb', NULL,
-            N'Nombre de la base de distribución. NULL = autodetectar (is_distributor = 1).');
+            N'Nombre de la base de distribucion. NULL = autodetectar (is_distributor = 1).');
 IF NOT EXISTS (SELECT 1 FROM monitor.Config WHERE ConfigKey = N'RetentionDaysShort')
     INSERT monitor.Config (ConfigKey, ConfigValue, Description)
-    VALUES (N'RetentionDaysShort', N'30', N'Días de retención: PendingCommands y ReplicationLatency.');
+    VALUES (N'RetentionDaysShort', N'30', N'Dias de retencion: PendingCommands y ReplicationLatency.');
 IF NOT EXISTS (SELECT 1 FROM monitor.Config WHERE ConfigKey = N'RetentionDaysLong')
     INSERT monitor.Config (ConfigKey, ConfigValue, Description)
-    VALUES (N'RetentionDaysLong', N'90', N'Días de retención: AgentHealth y Events.');
+    VALUES (N'RetentionDaysLong', N'90', N'Dias de retencion: AgentHealth y Events.');
 GO
 
-/* ---- Events: trazabilidad del propio colector (retención larga) ------------ */
+/* ---- Events: trazabilidad del propio colector (retencion larga) ------------ */
 IF OBJECT_ID(N'monitor.Events', N'U') IS NULL
 BEGIN
     CREATE TABLE monitor.Events
@@ -69,7 +69,7 @@ BEGIN
 END
 GO
 
-/* ---- PendingCommands: backlog por suscripción (retención corta) ------------ */
+/* ---- PendingCommands: backlog por suscripcion (retencion corta) ------------ */
 IF OBJECT_ID(N'monitor.PendingCommands', N'U') IS NULL
 BEGIN
     CREATE TABLE monitor.PendingCommands
@@ -90,7 +90,7 @@ BEGIN
 END
 GO
 
-/* ---- ReplicationLatency (retención corta) ---------------------------------- */
+/* ---- ReplicationLatency (retencion corta) ---------------------------------- */
 IF OBJECT_ID(N'monitor.ReplicationLatency', N'U') IS NULL
 BEGIN
     CREATE TABLE monitor.ReplicationLatency
@@ -113,7 +113,7 @@ BEGIN
 END
 GO
 
-/* ---- AgentHealth (retención larga) ----------------------------------------- */
+/* ---- AgentHealth (retencion larga) ----------------------------------------- */
 IF OBJECT_ID(N'monitor.AgentHealth', N'U') IS NULL
 BEGIN
     CREATE TABLE monitor.AgentHealth
@@ -127,9 +127,9 @@ BEGIN
         Publication                    sysname       NOT NULL,
         Subscriber                     sysname       NOT NULL,
         SubscriberDb                   sysname       NOT NULL,
-        Status                         int           NULL,       -- valor numérico original
+        Status                         int           NULL,       -- valor numerico original
         StatusName                     varchar(20)   NULL,
-        Warning                        int           NULL,       -- máscara de bits
+        Warning                        int           NULL,       -- mascara de bits
         MonitorRanking                 int           NULL,
         LastDistSync                   datetime      NULL,       -- tal como lo devuelve SQL Server (hora del servidor)
         AgentNotRunningHours           int           NULL,

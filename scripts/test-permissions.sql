@@ -1,14 +1,14 @@
 /* =============================================================================
-   test-permissions.sql  -  Cierra la decisión abierta DA-1 / riesgo R-1
+   test-permissions.sql  -  Cierra la decision abierta DA-1 / riesgo R-1
    Estado: ESCRITO, NO EJECUTADO. Ejecutar como sysadmin en el Distribuidor
-   DESPUÉS de 04-security-logins.sql, en modo SQLCMD:
+   DESPUES de 04-security-logins.sql, en modo SQLCMD:
 
      sqlcmd -S <distribuidor> -E -i test-permissions.sql ^
         -v DistributionDb="distribution" Publisher="PUB01" PublisherDb="MiBase" ^
            Publication="MiPublicacion" Subscriber="SUB01" SubscriberDb="MiBaseSub"
 
-   Qué hace: suplanta a SQL_RepCollector (EXECUTE AS LOGIN) y prueba cada
-   procedimiento. Imprime OK o FALLO con el número de error. No modifica datos.
+   Que hace: suplanta a SQL_RepCollector (EXECUTE AS LOGIN) y prueba cada
+   procedimiento. Imprime OK o FALLO con el numero de error. No modifica datos.
    Si la prueba 3 falla por permisos, el riesgo R-1 sigue abierto (ver SECURITY.md 3.1).
    ============================================================================= */
 SET NOCOUNT ON;
@@ -50,7 +50,7 @@ BEGIN CATCH
 END CATCH
 GO
 
--- Si la prueba 3 se ejecutó con una suscripción pull, cambie @subscription_type a 1.
+-- Si la prueba 3 se ejecuto con una suscripcion pull, cambie @subscription_type a 1.
 -- Asegura volver al contexto original aunque hubiera errores.
 WHILE ORIGINAL_LOGIN() <> SUSER_SNAME() REVERT;
 PRINT N'Contexto restaurado.';

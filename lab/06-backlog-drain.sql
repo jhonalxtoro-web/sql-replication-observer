@@ -13,8 +13,8 @@ SELECT TOP 1 @job = j.name
 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
 WHERE c.name = N'REPL-Distribution' AND j.name LIKE N'%ReplTestSub%';
 
-IF @job IS NULL THROW 50012, N'No se encontró el job del Distribution Agent de ReplTestSub.', 1;
+IF @job IS NULL THROW 50012, N'No se encontro el job del Distribution Agent de ReplTestSub.', 1;
 
 EXEC msdb.dbo.sp_start_job @job_name = @job;
-PRINT CONCAT(N'Distribution Agent iniciado: ', @job, N'. La cola debería bajar a 0 en pocos minutos.');
+PRINT CONCAT(N'Distribution Agent iniciado: ', @job, N'. La cola deberia bajar a 0 en pocos minutos.');
 GO

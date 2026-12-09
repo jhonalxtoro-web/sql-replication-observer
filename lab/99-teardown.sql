@@ -3,10 +3,10 @@
    Estado: ESCRITO, NO EJECUTADO.   *** DESTRUCTIVO: SOLO PARA EL LABORATORIO ***
    Variables sqlcmd OBLIGATORIAS:
        ConfirmLab      debe valer exactamente SI_LAB
-       DropDistributor SI para eliminar también la base distribution y la configuración
+       DropDistributor SI para eliminar tambien la base distribution y la configuracion
                        del Distribuidor; NO para conservarla
    Uso: sqlcmd -S <instancia> -E -b -i 99-teardown.sql -v ConfirmLab=SI_LAB DropDistributor=NO
-   NUNCA ejecutar en una instancia con replicación real: el script NO comprueba si existen
+   NUNCA ejecutar en una instancia con replicacion real: el script NO comprueba si existen
    otras publicaciones antes de dar de baja el Distribuidor.
    ============================================================================= */
 :on error exit
@@ -30,7 +30,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM sys.databases WHERE name = N''ReplTestPub'' AND is_published = 1)
         EXEC sp_replicationdboption @dbname = N''ReplTestPub'', @optname = N''publish'', @value = N''false'';';
     EXEC (@sql);   -- texto fijo, sin ninguna entrada externa
-    PRINT N'Publicación y suscripción eliminadas.';
+    PRINT N'Publicacion y suscripcion eliminadas.';
 END
 GO
 

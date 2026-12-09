@@ -17,7 +17,7 @@ SELECT TOP 1 @job = j.name
 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
 WHERE c.name = N'REPL-Distribution' AND j.name LIKE N'%ReplTestSub%';
 
-IF @job IS NULL THROW 50010, N'No se encontró el job del Distribution Agent de ReplTestSub (¿ejecutó 03?).', 1;
+IF @job IS NULL THROW 50010, N'No se encontro el job del Distribution Agent de ReplTestSub (ejecuto 03?).', 1;
 
 BEGIN TRY
     EXEC msdb.dbo.sp_stop_job @job_name = @job;

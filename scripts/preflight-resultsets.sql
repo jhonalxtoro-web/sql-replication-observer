@@ -1,11 +1,11 @@
 /* =============================================================================
    preflight-resultsets.sql  -  Verifica el contrato de INSERT ... EXEC
    Estado: ESCRITO, NO EJECUTADO. Ejecutar como sysadmin en el Distribuidor.
-   Propósito: 02-procedures.sql usa INSERT ... EXEC, que exige el mismo número,
-   orden y tipo de columnas que devuelve la versión instalada. Este script
+   Proposito: 02-procedures.sql usa INSERT ... EXEC, que exige el mismo numero,
+   orden y tipo de columnas que devuelve la version instalada. Este script
    muestra las columnas reales para compararlas con lo esperado.
 
-   Esperado (documentación Microsoft, SQL Server 2017+):
+   Esperado (documentacion Microsoft, SQL Server 2017+):
      sp_replmonitorhelppublisher     : 5 columnas
         publisher, distribution_db, status, warning, publicationcount
      sp_replmonitorhelpsubscription  : 30 columnas
@@ -22,7 +22,7 @@
 
    Si sp_describe_first_result_set no puede determinar el resultado (es posible
    con estos procedimientos), ejecute cada uno en SSMS con "Resultados en
-   cuadrícula" y compare a mano. Si las columnas difieren, avíseme y ajusto
+   cuadricula" y compare a mano. Si las columnas difieren, aviseme y ajusto
    las tablas temporales de 02-procedures.sql.
    Uso: sqlcmd -S <distribuidor> -E -i preflight-resultsets.sql -v DistributionDb="distribution"
    ============================================================================= */

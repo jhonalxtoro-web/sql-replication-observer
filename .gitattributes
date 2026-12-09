@@ -4,3 +4,4 @@
 *.yaml text
 *.yml text
 *.json text
+*.ps1 text eol=crlf

@@ -1,6 +1,6 @@
 /* =============================================================================
-   04-validate-replication.sql  -  ¿Está replicando de verdad el laboratorio?
-   Estado: ESCRITO, NO EJECUTADO. No modifica la configuración; inserta UNA fila de
+   04-validate-replication.sql  -  Esta replicando de verdad el laboratorio?
+   Estado: ESCRITO, NO EJECUTADO. No modifica la configuracion; inserta UNA fila de
    prueba en ReplTestPub.dbo.Pedidos y espera 15 s a que llegue al suscriptor.
    Uso: sqlcmd -S <instancia> -E -i 04-validate-replication.sql
    Resultado: PASS / WARN / FAIL por prueba.
@@ -12,13 +12,13 @@ GO
 DECLARE @server sysname = CONVERT(sysname, SERVERPROPERTY('ServerName'));
 
 /* 1) Los tres agentes existen y su estado reciente (msdb) */
-PRINT N'--- 1) Jobs de replicación ---';
+PRINT N'--- 1) Jobs de replicacion ---';
 SELECT c.name AS Categoria, j.name AS Job, j.enabled AS Habilitado
 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
 WHERE c.name IN (N'REPL-Snapshot', N'REPL-LogReader', N'REPL-Distribution') AND j.name LIKE N'%ReplTest%'
 ORDER BY c.name;
 
-/* 2) Estado según el monitor oficial de replicación (misma fuente que usará el colector) */
+/* 2) Estado segun el monitor oficial de replicacion (misma fuente que usara el colector) */
 PRINT N'--- 2) sp_replmonitorhelpsubscription ---';
 BEGIN TRY
     EXEC distribution..sp_replmonitorhelpsubscription @publisher = @server, @publication_type = 0;
@@ -39,11 +39,11 @@ BEGIN CATCH
 END CATCH
 GO
 
-/* 4) Prueba de extremo a extremo: ¿llega una fila nueva al suscriptor? */
+/* 4) Prueba de extremo a extremo: llega una fila nueva al suscriptor? */
 PRINT N'--- 4) Fila de prueba ---';
 IF OBJECT_ID(N'ReplTestSub.dbo.Pedidos', N'U') IS NULL
 BEGIN
-    PRINT N'WARN: ReplTestSub.dbo.Pedidos aún no existe (snapshot sin aplicar). Espere y repita; revise el Snapshot Agent y el Distribution Agent.';
+    PRINT N'WARN: ReplTestSub.dbo.Pedidos aun no existe (snapshot sin aplicar). Espere y repita; revise el Snapshot Agent y el Distribution Agent.';
 END
 ELSE
 BEGIN
@@ -58,7 +58,7 @@ END
 GO
 
 /* 5) OPCIONAL: tracer token (latencia por segmento). Sintaxis de memoria: verifique contra
-      la documentación de sp_posttracertoken / sp_helptracertokenhistory si falla. */
+      la documentacion de sp_posttracertoken / sp_helptracertokenhistory si falla. */
 PRINT N'--- 5) Tracer token (opcional) ---';
 USE [ReplTestPub];
 BEGIN TRY

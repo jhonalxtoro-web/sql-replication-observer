@@ -1,25 +1,25 @@
 /* =============================================================================
-   02-procedures.sql  -  Procedimientos de recolección (esquema [monitor])
+   02-procedures.sql  -  Procedimientos de recoleccion (esquema [monitor])
    Fase: F2   |   Estado: ESCRITO, NO EJECUTADO (pendiente de prueba local)
-   Propósito  : Recolectar estado de suscripciones, latencia reportada, salud del
+   Proposito  : Recolectar estado de suscripciones, latencia reportada, salud del
                 Distribution Agent y comandos pendientes usando SOLO los
                 procedimientos oficiales sp_replmonitor* del Distribuidor.
    Permisos   : Se ejecuta como SQL_RepCollector (rol replmonitor en la base de
-                distribución; db_datareader/db_datawriter + EXECUTE en ReplMonitor).
+                distribucion; db_datareader/db_datawriter + EXECUTE en ReplMonitor).
    Impacto    : Bajo: una llamada a helppublisher, una por publisher a
-                helpsubscription y una por suscripción a pendingcmds.
-   Idempotente: Sí (CREATE OR ALTER; requiere SQL Server 2016 SP1+).
-   Seguridad  : Sin SQL dinámico con entrada externa. El nombre de la base de
-                distribución sale de monitor.Config/sys.databases y se cita con
-                QUOTENAME. El único parámetro externo (@Publication) se valida
-                contra lo que devuelve el propio sistema de replicación.
+                helpsubscription y una por suscripcion a pendingcmds.
+   Idempotente: Si (CREATE OR ALTER; requiere SQL Server 2016 SP1+).
+   Seguridad  : Sin SQL dinamico con entrada externa. El nombre de la base de
+                distribucion sale de monitor.Config/sys.databases y se cita con
+                QUOTENAME. El unico parametro externo (@Publication) se valida
+                contra lo que devuelve el propio sistema de replicacion.
    Contrato   : INSERT ... EXEC exige coincidir columnas y orden con el resultado
                 documentado por Microsoft (ver scripts/preflight-resultsets.sql).
    ============================================================================= */
 USE [ReplMonitor];
 GO
 
-/* ---- Registro de eventos con depuración básica (scrubbing) ----------------- */
+/* ---- Registro de eventos con depuracion basica (scrubbing) ----------------- */
 CREATE OR ALTER PROCEDURE monitor.usp_log_event
     @Component    sysname,
     @Status       varchar(10),
@@ -37,7 +37,7 @@ BEGIN
 
     IF @msg IS NOT NULL
     BEGIN
-        -- Depuración mínima: enmascara el login y el nombre del servidor.
+        -- Depuracion minima: enmascara el login y el nombre del servidor.
         -- No cubre rutas ni IPs: no se persiste texto libre de otras fuentes.
         IF @login  IS NOT NULL AND LEN(@login)  > 0 SET @msg = REPLACE(@msg, @login,  N'<login>');
         IF @server IS NOT NULL AND LEN(@server) > 0 SET @msg = REPLACE(@msg, @server, N'<servidor>');
@@ -49,7 +49,7 @@ BEGIN
 END
 GO
 
-/* ---- Recolección principal ------------------------------------------------- */
+/* ---- Recoleccion principal ------------------------------------------------- */
 CREATE OR ALTER PROCEDURE monitor.usp_collect_subscriptions
     @Publication sysname = NULL      -- filtro opcional; se valida contra el resultado real
 AS
@@ -67,14 +67,14 @@ BEGIN
     DECLARE @nSubs int = 0, @nPend int = 0;
 
     BEGIN TRY
-        /* 1) Resolver la base de distribución (sin entrada externa) */
+        /* 1) Resolver la base de distribucion (sin entrada externa) */
         SELECT @dist = ConfigValue FROM monitor.Config WHERE ConfigKey = N'DistributionDb';
 
         IF @dist IS NULL AND (SELECT COUNT(*) FROM sys.databases WHERE is_distributor = 1) = 1
             SELECT @dist = name FROM sys.databases WHERE is_distributor = 1;
 
         IF @dist IS NULL OR NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = @dist AND is_distributor = 1)
-            THROW 50001, N'Base de distribución no encontrada o inválida. Revise monitor.Config (DistributionDb).', 1;
+            THROW 50001, N'Base de distribucion no encontrada o invalida. Revise monitor.Config (DistributionDb).', 1;
 
         SET @procPub  = QUOTENAME(@dist) + N'..sp_replmonitorhelppublisher';
         SET @procSub  = QUOTENAME(@dist) + N'..sp_replmonitorhelpsubscription';
@@ -99,7 +99,7 @@ BEGIN
             distributionagentjobid binary(16) NULL, mergeagentjobid binary(16) NULL,
             distributionagentid int NULL, distributionagentprofileid int NULL,
             mergeagentid int NULL, mergeagentprofileid int NULL,
-            Publisher sysname NULL        -- columna propia, se completa después del INSERT ... EXEC
+            Publisher sysname NULL        -- columna propia, se completa despues del INSERT ... EXEC
         );
 
         CREATE TABLE #pend (pendingcmdcount int NULL, estimatedprocesstime int NULL);
@@ -132,17 +132,17 @@ BEGIN
         END
         CLOSE cPub; DEALLOCATE cPub;
 
-        /* 5) Validar el filtro opcional contra el catálogo real y aplicarlo */
+        /* 5) Validar el filtro opcional contra el catalogo real y aplicarlo */
         IF @Publication IS NOT NULL
         BEGIN
             IF NOT EXISTS (SELECT 1 FROM #subs WHERE publication = @Publication)
-                THROW 50002, N'La publicación indicada no existe en el Distribuidor.', 1;
+                THROW 50002, N'La publicacion indicada no existe en el Distribuidor.', 1;
             DELETE FROM #subs WHERE publication <> @Publication;
         END
 
         SELECT @nSubs = COUNT(*) FROM #subs;
 
-        /* 6) Salud del agente y latencia reportada (una transacción corta) */
+        /* 6) Salud del agente y latencia reportada (una transaccion corta) */
         BEGIN TRANSACTION;
 
         INSERT monitor.AgentHealth
@@ -168,8 +168,8 @@ BEGIN
 
         COMMIT TRANSACTION;
 
-        /* 7) Comandos pendientes: una llamada por suscripción push/pull.
-              Un fallo en una suscripción no detiene el resto (se registra WARN). */
+        /* 7) Comandos pendientes: una llamada por suscripcion push/pull.
+              Un fallo en una suscripcion no detiene el resto (se registra WARN). */
         DECLARE cSub CURSOR LOCAL FAST_FORWARD FOR
             SELECT Publisher, publisher_db, publication, subscriber, subscriber_db, subtype
             FROM #subs
@@ -222,13 +222,13 @@ BEGIN
 END
 GO
 
-/* ---- Punto de entrada para el Job (módulos futuros se agregan aquí) -------- */
+/* ---- Punto de entrada para el Job (modulos futuros se agregan aqui) -------- */
 CREATE OR ALTER PROCEDURE monitor.usp_collect_all
 AS
 BEGIN
     SET NOCOUNT ON;
     EXEC monitor.usp_collect_subscriptions;
-    -- F3: módulo opcional de tracer tokens y otros agentes.
+    -- F3: modulo opcional de tracer tokens y otros agentes.
 END
 GO
 

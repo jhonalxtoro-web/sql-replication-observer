@@ -5,9 +5,9 @@
      sqlcmd -S <distribuidor> -E -b -i deploy-all.sql ^
             -v CollectorPassword="..." GrafanaPassword="..." DistributionDb="distribution"
 
-   -b hace que sqlcmd termine con error si algún script falla.
+   -b hace que sqlcmd termine con error si algun script falla.
    Orden: esquema -> procedimientos -> mantenimiento -> logins.
-   (03-jobs.sql se agrega en F3; el job necesitará que los logins existan.)
+   (03-jobs.sql se agrega en F3; el job necesitara que los logins existan.)
    ============================================================================= */
 :on error exit
 :r 01-schema.sql

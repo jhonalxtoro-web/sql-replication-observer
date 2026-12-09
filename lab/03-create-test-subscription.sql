@@ -1,7 +1,7 @@
 /* =============================================================================
-   03-create-test-subscription.sql  -  Base ReplTestSub y suscripción push
-   Estado: ESCRITO, NO EJECUTADO.   Idempotente: sí.
-   Suscriptor = la misma instancia (laboratorio mínimo). Distribution Agent continuo.
+   03-create-test-subscription.sql  -  Base ReplTestSub y suscripcion push
+   Estado: ESCRITO, NO EJECUTADO.   Idempotente: si.
+   Suscriptor = la misma instancia (laboratorio minimo). Distribution Agent continuo.
    Variables sqlcmd OBLIGATORIAS: AgentLogin, AgentPassword (igual que en 02).
    Uso: sqlcmd -S <instancia> -E -b -i 03-create-test-subscription.sql ^
               -v AgentLogin="MIEQUIPO\miusuario" AgentPassword="..."

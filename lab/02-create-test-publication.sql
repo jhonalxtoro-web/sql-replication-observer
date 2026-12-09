@@ -1,11 +1,11 @@
 /* =============================================================================
-   02-create-test-publication.sql  -  Base ReplTestPub y publicación transaccional
-   Estado: ESCRITO, NO EJECUTADO.   Idempotente: sí.
-   Variables sqlcmd OBLIGATORIAS (se piden en tiempo de ejecución, no se guardan):
+   02-create-test-publication.sql  -  Base ReplTestPub y publicacion transaccional
+   Estado: ESCRITO, NO EJECUTADO.   Idempotente: si.
+   Variables sqlcmd OBLIGATORIAS (se piden en tiempo de ejecucion, no se guardan):
        AgentLogin    cuenta de Windows para los agentes, p. ej. MIEQUIPO\miusuario
-       AgentPassword su contraseña
-   La documentación de Microsoft exige credenciales de Windows al crear el Snapshot
-   Agent y el Log Reader Agent, y recomienda pasarlas en tiempo de ejecución.
+       AgentPassword su contrasena
+   La documentacion de Microsoft exige credenciales de Windows al crear el Snapshot
+   Agent y el Log Reader Agent, y recomienda pasarlas en tiempo de ejecucion.
    SOLO LABORATORIO: use una cuenta con permiso de escritura en la carpeta ReplData.
    Uso: sqlcmd -S <instancia> -E -b -i 02-create-test-publication.sql ^
               -v AgentLogin="MIEQUIPO\miusuario" AgentPassword="..."
@@ -42,7 +42,7 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Pedidos)
     FROM sys.all_objects a CROSS JOIN sys.all_objects b;
 GO
 
--- Habilitar la base para publicación transaccional
+-- Habilitar la base para publicacion transaccional
 IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = N'ReplTestPub' AND is_published = 1)
     EXEC sp_replicationdboption @dbname = N'ReplTestPub', @optname = N'publish', @value = N'true';
 GO
@@ -54,10 +54,10 @@ IF NOT EXISTS (SELECT 1 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON
                                @publisher_security_mode = 1;
 GO
 
--- Publicación transaccional continua
+-- Publicacion transaccional continua
 IF NOT EXISTS (SELECT 1 FROM dbo.syspublications WHERE name = N'ReplTestPub_Pub')
     EXEC sp_addpublication @publication = N'ReplTestPub_Pub',
-         @description = N'Publicación de laboratorio para SQL Replication Observer',
+         @description = N'Publicacion de laboratorio para SQL Replication Observer',
          @sync_method = N'concurrent', @repl_freq = N'continuous',
          @status = N'active', @allow_push = N'true', @allow_pull = N'true', @independent_agent = N'true';
 GO
@@ -70,7 +70,7 @@ IF NOT EXISTS (SELECT 1 FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON
          @publisher_security_mode = 1;
 GO
 
--- Artículo: tabla Pedidos
+-- Articulo: tabla Pedidos
 IF NOT EXISTS (SELECT 1 FROM dbo.sysarticles WHERE name = N'Pedidos')
     EXEC sp_addarticle @publication = N'ReplTestPub_Pub', @article = N'Pedidos',
          @source_owner = N'dbo', @source_object = N'Pedidos', @type = N'logbased',

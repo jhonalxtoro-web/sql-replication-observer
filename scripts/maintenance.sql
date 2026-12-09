@@ -1,12 +1,12 @@
 /* =============================================================================
-   maintenance.sql  -  Retención y purga de historial
+   maintenance.sql  -  Retencion y purga de historial
    Fase: F2   |   Estado: ESCRITO, NO EJECUTADO (pendiente de prueba local)
-   Propósito  : Eliminar filas fuera de retención. Valores en monitor.Config:
+   Proposito  : Eliminar filas fuera de retencion. Valores en monitor.Config:
                 RetentionDaysShort (30): PendingCommands, ReplicationLatency
                 RetentionDaysLong  (90): AgentHealth, Events
-   Permisos   : EXECUTE vía esquema [monitor]; la purga usa db_datawriter.
+   Permisos   : EXECUTE via esquema [monitor]; la purga usa db_datawriter.
    Impacto    : Borrado por lotes de 5000 filas para no bloquear tablas.
-   Idempotente: Sí. El job diario que la invoca se crea en F3.
+   Idempotente: Si. El job diario que la invoca se crea en F3.
    ============================================================================= */
 USE [ReplMonitor];
 GO
@@ -22,7 +22,7 @@ BEGIN
     DECLARE @long  int = ISNULL(TRY_CAST((SELECT ConfigValue FROM monitor.Config WHERE ConfigKey = N'RetentionDaysLong')  AS int), 90);
     DECLARE @cutShort datetime2(0), @cutLong datetime2(0), @total int = 0, @n int;
 
-    IF @short < 1 SET @short = 1;   -- nunca purgar todo por una configuración inválida
+    IF @short < 1 SET @short = 1;   -- nunca purgar todo por una configuracion invalida
     IF @long  < 1 SET @long  = 1;
     SET @cutShort = DATEADD(DAY, -@short, SYSUTCDATETIME());
     SET @cutLong  = DATEADD(DAY, -@long,  SYSUTCDATETIME());
