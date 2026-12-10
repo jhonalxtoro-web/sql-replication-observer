@@ -64,18 +64,14 @@ Fuentes oficiales: los procedimientos `sp_replmonitorhelppublication` y
 `replmonitor` en el Distribuidor. El rol `replmonitor` permite monitorear sin cambiar
 propiedades de replicación.
 
-#### Riesgo abierto R-1 — backlog sin `db_owner`
-La documentación de `sp_replmonitorsubscriptionpendingcmds` indica que lo ejecutan
-sysadmin o `db_owner` de `distribution`, o miembros de la lista de acceso a la
-publicación (PAL). **`replmonitor` no aparece en esa lista.** Antes de F2 hay que probar
-en la instancia local si `replmonitor` basta; si no, las opciones aceptables son:
+#### R-1 — acceso de solo monitoreo al backlog
+En el laboratorio, `replmonitor` permitió consultar la lista y el estado de las suscripciones.
+Para consultar los comandos pendientes, SQL Server exigió que el colector figure en la lista de
+acceso de la publicación (PAL). La prueba de backlog pasó después de crear el usuario asociado
+en la base publicadora y concederle acceso a la publicación de laboratorio.
 
-1. Agregar el login del colector a la PAL de cada publicación.
-2. Calcular el backlog desde vistas de monitoreo de `distribution` con solo lectura
-   (viabilidad pendiente de verificar).
-
-Queda **prohibido** resolverlo con `db_owner` o con `EXECUTE AS` hacia un propietario
-privilegiado sin dejarlo documentado y aprobado como excepción.
+Use la PAL de las publicaciones que el colector necesita monitorear. Para el laboratorio,
+`lab/11-grant-collector-pal.sql` aplica ese acceso y `scripts/test-permissions.sql` lo verifica.
 
 ### 3.2 Login de Grafana (`Grafana_ReadOnly`)
 Login dedicado, solo `db_datareader` sobre `ReplMonitor`. Sin escritura ni permisos
@@ -122,7 +118,7 @@ Marcar cada punto antes de aprobar. Estado actual al cierre de F1:
 | # | Control | Estado F1 |
 | :-: | :--- | :--- |
 | 1 | Sin secretos en el repo (gitleaks en CI) | Diseño listo; CI pendiente (F6) |
-| 2 | Sin sysadmin ni db_owner para el colector | Diseño cumple; **R-1 abierto** |
+| 2 | Sin sysadmin ni db_owner para el colector | Validado en laboratorio con acceso a la publicación |
 | 3 | Sin `EXEC` con entrada externa sin parametrizar | F2: sin SQL dinámico; `EXEC @proc` usa un nombre de `monitor.Config`/`sys.databases` citado con `QUOTENAME`. Falta verificar con la prueba local |
 | 4 | Sin Grafana en 0.0.0.0 con admin/admin | Diseño cumple (bind 127.0.0.1) |
 | 5 | Sin imágenes `latest` ni contenedores root | F4: el compose exige `GRAFANA_IMAGE_TAG` fijo, usuario 472, `cap_drop: ALL`, `no-new-privileges`. Falta escaneo Trivy (F6) |

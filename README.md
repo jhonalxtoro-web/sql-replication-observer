@@ -1,58 +1,65 @@
 # SQL Replication Observer
 
-Observabilidad gráfica de la **replicación transaccional de SQL Server** (Publisher → Distributor → Subscriber):
-backlog en el tiempo, latencia, salud de los agentes y trazabilidad del propio colector, con dashboards de
-Grafana versionados como código.
+Observabilidad de la replicación transaccional de SQL Server. El colector
+PowerShell consulta los procedimientos oficiales de replicación y guarda el
+backlog, la latencia y la salud de los agentes en `ReplMonitor`. Grafana lee
+esas muestras con un usuario de solo lectura.
 
-> **Estado: en desarrollo (pre-1.0).** Las fases F1 (diseño), F2 (SQL) y F4 (Grafana) están escritas pero
-> **ninguna se ha ejecutado todavía contra un SQL Server ni un Grafana reales**. Ver "Estado y siguiente paso".
+**Estado: pre-1.0, validado en un laboratorio local.** La recolección manual y
+los dashboards funcionan con datos reales del laboratorio. La ejecución
+programada de SQL Server Agent todavía está pendiente de validar.
 
-El contrato del proyecto (alcance, reglas de seguridad no negociables, fases y criterios de aceptación) es
-`PROJECT_CHARTER.md`. **Pendiente: copiar ese archivo a la raíz del repositorio.**
+## Empezar
 
-## Cómo funciona
+1. Siga [el laboratorio](lab/README.md) para preparar la replicación y validar
+   que una fila llega al suscriptor.
+2. Despliegue el esquema y los usuarios con `database/deploy-all.sql`, desde
+   el directorio `database`. La etapa `Observer` de `lab/run-lab.ps1` hace
+   el mismo despliegue y ejecuta la recolección manual.
+3. Para probar el permiso de backlog como colector, instale primero el acceso
+   a la publicación de prueba según la guía del laboratorio y ejecute
+   `scripts/test-permissions.sql`.
+4. Tome una muestra y revise el último evento del colector y las tablas de historial.
+5. Configure el origen MSSQL de Grafana con UID `replmonitor`, usando el usuario
+   de solo lectura. Siga la guía del laboratorio para Docker o Grafana en Windows.
 
-Un colector en T-SQL puro corre en el Distribuidor mediante un job de SQL Agent, lee los procedimientos oficiales
-`sp_replmonitor*` y guarda el historial en la base `ReplMonitor`. Grafana (contenedor) la consulta con un login de
-solo lectura. Detalle y diagrama: [ARCHITECTURE.md](ARCHITECTURE.md). Seguridad: [SECURITY.md](SECURITY.md).
+### Recolección manual
+
+Desde la raíz del repositorio, en PowerShell:
+
+```powershell
+.\collector\collect.ps1 -Server '<instancia-distribuidora>'
+```
+
+En un laboratorio local con certificado autofirmado se puede indicar
+`-TrustServerCertificate`. Para usar autenticación SQL, pase una credencial
+introducida con `Get-Credential` al parámetro `-Credential`.
+
+### Carga concurrente
+
+La carga de laboratorio actualiza filas sintéticas de `Pedidos` y, con
+`-MultiArticle`, también de `PagosLab` y `FacturasLab`. Sigue siendo la misma
+publicación y suscripción. El dashboard de concurrencia compara el origen y
+el destino por artículo y muestra el detalle de cada UPDATE de prueba.
+
+```powershell
+.\lab\test-concurrent-updates.ps1 -Server '<instancia-laboratorio>' -MultiArticle -Transactions 1200 -Workers 24 -ReplicationDelaySeconds 30 -TimeoutSeconds 180
+```
+
+Esta corrida se comprobó con 1.200 actualizaciones observadas, 400 por
+artículo y cero pendientes. La latencia máxima observada fue de 44,0 s con
+30 s de retención simulada. Esta medición corresponde al laboratorio.
 
 ## Estructura
 
 | Ruta | Contenido |
-| :--- | :--- |
-| `database/` | `01-schema.sql`, `02-procedures.sql`, `04-security-logins.sql`, `deploy-all.sql` (el job `03-jobs.sql` llega en F3) |
-| `lab/` | Laboratorio mínimo: instancia con replicación transaccional de prueba (publisher, distributor y subscriber en la misma instancia) |
-| `scripts/` | `maintenance.sql`, `test-permissions.sql`, `preflight-resultsets.sql` |
-| `dashboards/` | JSON de dashboards (`grafana/`) y provisioning (`provisioning/`) |
-| `docker-compose.yml`, `.env.example` | Grafana en contenedor y su configuración |
+| --- | --- |
+| `collector/` | Colector PowerShell |
+| `database/` | Esquema, procedimientos de historial y despliegue de usuarios |
+| `lab/` | Replicación local, diagnóstico y carga reproducible |
+| `scripts/` | Permisos, mantenimiento e instalador del job |
+| `dashboards/` | Dashboards de flujo, agentes y concurrencia; provisioning |
+| `docker-compose.yml`, `.env.example` | Grafana en contenedor y plantilla de configuración |
 
-## Estado y siguiente paso
-
-| Fase | Contenido | Estado |
-| :-: | :--- | :--- |
-| F1 | Diseño: ARCHITECTURE.md y SECURITY.md | Escrito |
-| F2 | Esquema, procedimientos, logins | Escrito, **sin ejecutar** |
-| F3 | Job de recolección, tracer tokens (opcional), medición de impacto | Pendiente |
-| F4 | Grafana: compose, provisioning, dashboards | Escrito, **sin probar** |
-| F5 | Alertas | Pendiente |
-| F6 | Hardening y escaneo Trivy | Pendiente |
-| F7 | README final, SETUP.md, CONTRIBUTING.md, release v1.0.0 | Pendiente |
-
-**Si aún no tiene una instancia con replicación, empiece por `lab/README.md`** (instalación limpia y scripts del laboratorio) y luego siga este checklist.
-
-**Checklist para la primera sesión en la máquina con SQL Server** (en este orden):
-
-1. Desde `database/`, ejecutar `scripts/preflight-resultsets.sql` y comparar las columnas con las esperadas
-   (el `INSERT ... EXEC` exige coincidencia exacta). Si difieren, ajustar las tablas temporales de `02-procedures.sql`.
-2. Desplegar con `deploy-all.sql` (instrucciones de `sqlcmd` en el encabezado del archivo).
-3. Ejecutar `scripts/test-permissions.sql` para cerrar el **riesgo R-1** (¿basta el rol `replmonitor` para
-   `sp_replmonitorsubscriptionpendingcmds`?). Documentado en SECURITY.md 3.1.
-4. Ejecutar `EXEC monitor.usp_collect_all;` a mano y revisar `monitor.Events` y las tablas de historial.
-5. Con datos reales: `cp .env.example .env`, completar valores (versión fija de Grafana incluida) y
-   `docker compose up -d`; verificar que los dos dashboards cargan y que las consultas devuelven datos.
-6. Anotar los resultados (errores, columnas distintas, permisos) para continuar con F3 y F5.
-
-## Decisiones abiertas
-
-DA-1 (permiso de backlog), DA-2 (job con propietario no sysadmin), DA-3 (tracer tokens desde un Distribuidor remoto),
-DA-4 (`VIEW SERVER STATE`). Ver ARCHITECTURE.md, sección 8.
+Consulte [la arquitectura](ARCHITECTURE.md), [los permisos](SECURITY.md) y
+[el historial de cambios](CHANGELOG.md).

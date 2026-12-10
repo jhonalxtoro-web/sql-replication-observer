@@ -4,7 +4,7 @@
 services:
   grafana:
     # Versión fija obligatoria (nunca "latest"); se define en .env.
-    image: grafana/grafana-oss:${GRAFANA_IMAGE_TAG:?Defina GRAFANA_IMAGE_TAG en .env con una versión fija verificada}
+    image: grafana/grafana:${GRAFANA_IMAGE_TAG:?Defina GRAFANA_IMAGE_TAG en .env con una versión fija verificada}
     container_name: replobserver-grafana
     restart: unless-stopped
     user: "472:472"                      # usuario no root (UID del usuario grafana en la imagen)

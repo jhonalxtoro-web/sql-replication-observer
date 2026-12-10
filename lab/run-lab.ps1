@@ -11,7 +11,7 @@
 .PARAMETER Server          Instancia, p. ej. ".\MIINSTANCIA" o "localhost".
 .PARAMETER AgentLogin      Cuenta de Windows para los agentes de replicacion (EQUIPO\usuario).
 .PARAMETER Stage           Lab      = 00 validar, 01 distribuidor, 02 publicacion, 03 suscripcion, 04 validar replica
-                           Observer = preflight, deploy-all, test-permissions, primera recoleccion
+                           Observer = deploy-all, acceso a publicacion, test-permissions, primera recoleccion
                            All      = Lab + Observer
                            Backlog  = 05 (detiene el agente y genera cola)   Drain = 06 (reanuda y vacia)
 .PARAMETER DistributionDb  Nombre de la base de distribucion (por defecto: distribution).
@@ -88,9 +88,8 @@ try {
         $env:CollectorPassword = Read-Secret "Contrasena NUEVA para el login SQL_RepCollector"
         $env:GrafanaPassword   = Read-Secret "Contrasena NUEVA para el login Grafana_ReadOnly"
 
-        Invoke-Sql "Preflight de columnas (revise que coincidan con lo esperado)" (Join-Path $repoDir 'scripts') "preflight-resultsets.sql" -NoBatchExit
-        Confirm-Continue "Las columnas coinciden (5 / 30 / 2) o el script no pudo determinarlas y las reviso a mano?"
         Invoke-Sql "Despliegue del observador (deploy-all)" (Join-Path $repoDir 'database') "deploy-all.sql"
+        Invoke-Sql "Acceso del colector a la publicacion de laboratorio" $labDir "11-grant-collector-pal.sql"
 
         # Valores del laboratorio para la prueba de permisos (riesgo R-1)
         $srvName = Get-Scalar "SELECT CONVERT(sysname, SERVERPROPERTY('ServerName'))"
@@ -102,8 +101,7 @@ try {
         Invoke-Sql "Prueba de permisos (R-1)" (Join-Path $repoDir 'scripts') "test-permissions.sql" -NoBatchExit
 
         Write-Host "`n=== Primera recoleccion manual ===" -ForegroundColor Cyan
-        & sqlcmd -S $Server -E -d ReplMonitor -b -W -Q "EXEC monitor.usp_collect_all; SELECT TOP 10 EventId, EventTimeUtc, Component, Status, ErrorNumber, ErrorMessage FROM monitor.Events ORDER BY EventId DESC;"
-        if ($LASTEXITCODE -ne 0) { throw "La recoleccion manual fallo. Revise monitor.Events y el mensaje anterior." }
+        & (Join-Path $repoDir 'collector\collect.ps1') -Server $Server -TrustServerCertificate
     }
 
     if ($Stage -eq 'Backlog') {

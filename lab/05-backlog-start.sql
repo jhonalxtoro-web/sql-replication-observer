@@ -12,12 +12,14 @@ SET NOCOUNT ON;
 USE [master];
 GO
 
-DECLARE @job sysname;
-SELECT TOP 1 @job = j.name
-FROM msdb.dbo.sysjobs j JOIN msdb.dbo.syscategories c ON c.category_id = j.category_id
-WHERE c.name = N'REPL-Distribution' AND j.name LIKE N'%ReplTestSub%';
+DECLARE @job sysname, @jobCount int;
+SELECT @job=MAX(j.name), @jobCount=COUNT(*)
+FROM distribution.dbo.MSdistribution_agents AS a
+JOIN msdb.dbo.sysjobs AS j ON j.job_id=CONVERT(uniqueidentifier,a.job_id)
+WHERE a.publisher_db=N'ReplTestPub' AND a.publication=N'ReplTestPub_Pub'
+  AND a.subscriber_db=N'ReplTestSub' AND a.subscription_type=0 AND a.local_job=1;
 
-IF @job IS NULL THROW 50010, N'No se encontro el job del Distribution Agent de ReplTestSub (ejecuto 03?).', 1;
+IF @jobCount<>1 THROW 50010, N'Se esperaba un unico agente push de la suscripcion de laboratorio.', 1;
 
 BEGIN TRY
     EXEC msdb.dbo.sp_stop_job @job_name = @job;
@@ -35,5 +37,5 @@ INSERT ReplTestPub.dbo.Pedidos (Cliente, Monto)
 SELECT TOP (@n) CONCAT(N'backlog ', ROW_NUMBER() OVER (ORDER BY (SELECT NULL))), 1.00
 FROM sys.all_objects a CROSS JOIN sys.all_objects b CROSS JOIN sys.all_objects c;
 
-PRINT CONCAT(N'Insertadas ', @n, N' filas. Espere 1 minuto y ejecute monitor.usp_collect_all (o mire el dashboard).');
+PRINT CONCAT(N'Insertadas ', @n, N' filas. Espere 1 minuto y ejecute collector/collect.ps1 o consulte el dashboard.');
 GO

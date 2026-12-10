@@ -1,6 +1,6 @@
 /* =============================================================================
    07-diagnose.sql  -  Diagnostico de por que no replica (SOLO LECTURA)
-   Estado: ESCRITO, NO EJECUTADO.
+   Diagnostico de laboratorio. La salida puede incluir rutas y nombres locales.
    Uso: sqlcmd -S <instancia> -E -W -i 07-diagnose.sql      (-W recorta espacios en la salida)
    runstatus: 1 inicio, 2 exito, 3 en curso, 4 inactivo, 5 reintentando, 6 fallo
    ============================================================================= */
@@ -10,7 +10,7 @@ GO
 PRINT N'--- A) Cuentas de servicio (el Distribution Agent usa la cuenta de SQL Server Agent) ---';
 SELECT servicename, service_account, status_desc FROM sys.dm_server_services;
 PRINT N'--- B) Publisher y carpeta de trabajo de snapshots ---';
-EXEC sp_helpdistpublisher;
+SELECT name AS Publisher, distribution_db, working_directory, active FROM msdb.dbo.MSdistpublishers;
 GO
 
 USE [distribution];

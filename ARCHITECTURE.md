@@ -4,7 +4,7 @@
 
 ## 1. Visión general
 
-Un colector en T-SQL puro (SPs + SQL Agent Job) corre en el **Distribuidor**, lee las
+Un colector PowerShell se conecta al **Distribuidor**, lee las
 interfaces oficiales de monitoreo de replicación y guarda el historial en la base
 `ReplMonitor`. Grafana, en contenedor, lee `ReplMonitor` con un login de solo lectura y
 muestra flujo, backlog, latencia y salud de agentes **en el tiempo**, algo que el
@@ -21,8 +21,8 @@ flowchart LR
 
     subgraph DIST_SRV["Distribuidor - SQL Server 2019 (Windows)"]
         DIST[("distribution")]
-        JOB["SQL Agent Job<br/>cada 1-5 min"]
-        SPS["SPs esquema monitor"]
+        JOB["SQL Agent Job (F3)<br/>cada 1-5 min"]
+        SPS["Colector PowerShell"]
         MON[("ReplMonitor")]
     end
 
@@ -40,8 +40,8 @@ flowchart LR
 
 ## 3. Flujo de datos
 
-1. El Job ejecuta `monitor.usp_collect_all` con el contexto del login `SQL_RepCollector`.
-2. Los SPs validan los parámetros contra el catálogo y leen los objetos de monitoreo.
+1. El colector PowerShell se ejecuta manualmente. El Job de SQL Agent queda previsto para F3.
+2. El colector lee los resultados de los procedimientos oficiales con una conexión SQL. Para la ejecución programada, la identidad prevista es `SQL_RepCollector`.
 3. Cada recolección escribe en las tablas de historial y deja un registro en `Events`.
 4. Una purga diaria elimina filas fuera de la retención.
 5. Grafana consulta `ReplMonitor` con consultas acotadas por rango de tiempo.
@@ -51,7 +51,7 @@ flowchart LR
 | Necesidad | Objeto | Dónde se ejecuta | Permiso (según documentación) | Estado |
 | :--- | :--- | :--- | :--- | :--- |
 | Publishers, publicaciones, suscripciones y su estado | `sp_replmonitorhelppublisher`, `sp_replmonitorhelppublication`, `sp_replmonitorhelpsubscription` | Distribuidor, base `distribution` | `replmonitor` o `db_owner` | Verificado |
-| Comandos pendientes y tiempo estimado | `sp_replmonitorsubscriptionpendingcmds` | Distribuidor, base `distribution` | sysadmin, `db_owner` o PAL | **Riesgo R-1** |
+| Comandos pendientes y tiempo estimado | `sp_replmonitorsubscriptionpendingcmds` | Distribuidor, base `distribution` | sysadmin, `db_owner` o PAL | Validado en laboratorio con PAL |
 | Latencia por segmento | `sp_helptracertokens`, `sp_helptracertokenhistory` | Distribuidor (o Publisher) | `replmonitor` en el Distribuidor | Verificado |
 | Publicar un tracer token | `sp_posttracertoken` | Publisher, base publicada | Sin verificar | Módulo opcional |
 | Contadores `SQLServer:Replication Agents` | `sys.dm_os_performance_counters` | Distribuidor | `VIEW SERVER STATE` | Verificar en F3 |
@@ -82,7 +82,7 @@ Esquema `monitor` en la base `ReplMonitor`. Todas las tablas llevan `CollectedAt
 | :--- | :--- | :-: |
 | Esquema y tablas | `database/01-schema.sql` | F2 |
 | Procedimientos de recolección | `database/02-procedures.sql` | F2 |
-| Jobs de SQL Agent | `database/03-jobs.sql` | F3 |
+| Jobs de SQL Agent | `scripts/install-collector-job.ps1` | Instalador listo; horario pendiente de validar |
 | Logins de mínimo privilegio | `database/04-security-logins.sql` | F2 |
 | Despliegue idempotente | `database/deploy-all.sql` | F2 |
 | Retención y purga | `scripts/maintenance.sql` | F3 |

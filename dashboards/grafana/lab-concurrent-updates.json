@@ -1,0 +1,258 @@
+{
+  "uid": "lab-concurrent-updates",
+  "title": "Concurrencia de UPDATE — laboratorio",
+  "tags": [
+    "replication",
+    "laboratorio"
+  ],
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Transacciones confirmadas",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH Ultima AS (\n    SELECT TOP (1) RunId FROM monitor.LabUpdateTransactions\n    WHERE $__timeFilter(StartedAtUtc)\n    ORDER BY StartedAtUtc DESC\n)\nSELECT COUNT(t.CommitObservedAtUtc) AS Confirmadas\nFROM monitor.LabUpdateTransactions AS t\nJOIN Ultima AS u ON u.RunId=t.RunId\nWHERE t.StartedAtUtc IS NOT NULL AND t.Article IN (${article:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Confirmadas pendientes de observar",
+      "type": "stat",
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH Ultima AS (\n    SELECT TOP (1) RunId FROM monitor.LabUpdateTransactions\n    WHERE $__timeFilter(StartedAtUtc)\n    ORDER BY StartedAtUtc DESC\n)\nSELECT COUNT(CASE WHEN t.CommitObservedAtUtc IS NOT NULL AND t.SubscriberObservedAtUtc IS NULL THEN 1 END) AS Pendientes\nFROM monitor.LabUpdateTransactions AS t\nJOIN Ultima AS u ON u.RunId=t.RunId\nWHERE t.StartedAtUtc IS NOT NULL AND t.Article IN (${article:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Mayor latencia observada",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 4
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH Ultima AS (\n    SELECT TOP (1) RunId FROM monitor.LabUpdateTransactions\n    WHERE $__timeFilter(StartedAtUtc)\n    ORDER BY StartedAtUtc DESC\n)\nSELECT MAX(DATEDIFF(millisecond,t.CommitObservedAtUtc,t.SubscriberObservedAtUtc)) AS Latencia\nFROM monitor.LabUpdateTransactions AS t\nJOIN Ultima AS u ON u.RunId=t.RunId\nWHERE t.StartedAtUtc IS NOT NULL AND t.Article IN (${article:sqlstring})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "25 transacciones con mayor latencia",
+      "type": "barchart",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 9
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "xField": "Pedido",
+        "orientation": "vertical",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH Ultima AS (\n    SELECT TOP (1) RunId FROM monitor.LabUpdateTransactions\n    WHERE $__timeFilter(StartedAtUtc)\n    ORDER BY StartedAtUtc DESC\n)\nSELECT TOP (25) CONCAT(t.Article, N' #', t.PedidoId) AS Pedido,\n       DATEDIFF(millisecond,t.CommitObservedAtUtc,t.SubscriberObservedAtUtc) AS Latencia\nFROM monitor.LabUpdateTransactions AS t\nJOIN Ultima AS u ON u.RunId=t.RunId\nWHERE t.StartedAtUtc IS NOT NULL AND t.Article IN (${article:sqlstring}) AND t.SubscriberObservedAtUtc IS NOT NULL\nORDER BY Latencia DESC, t.PedidoId"
+        }
+      ],
+      "description": "Cada barra identifica el artículo y la fila del UPDATE sintético. La latencia es la diferencia entre el commit confirmado y la llegada observada, con sondeo de aproximadamente 250 ms."
+    },
+    {
+      "id": 5,
+      "title": "Detalle por transacción de prueba",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 12
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "enablePagination": true,
+        "sortBy": [
+          {
+            "displayName": "Inicio UTC",
+            "desc": true
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH Ultima AS (\n    SELECT TOP (1) RunId FROM monitor.LabUpdateTransactions\n    WHERE $__timeFilter(StartedAtUtc)\n    ORDER BY StartedAtUtc DESC\n)\nSELECT CONCAT(CONVERT(char(36),t.RunId), N'/', t.PedidoId) AS [ID de prueba],\n       N'UPDATE' AS [Operación], N'ReplTestPub' AS [Base publicadora],\n       CONCAT(N'dbo.', t.Article) AS [Artículo publicado],\n       N'ReplTestSub' AS [Base suscriptora],\n       CONCAT(N'dbo.', t.Article) AS [Tabla suscriptora],\n       t.PedidoId AS [ID de fila],\n       CASE WHEN t.ErrorNumber IS NOT NULL THEN 'Error'\n            WHEN t.SubscriberObservedAtUtc IS NOT NULL THEN 'Observada'\n            WHEN t.CommitObservedAtUtc IS NOT NULL THEN 'Confirmada'\n            ELSE 'En curso' END AS Estado,\n       t.StartedAtUtc AS [Inicio UTC], t.CommitObservedAtUtc AS [Commit UTC],\n       t.SubscriberObservedAtUtc AS [Llegada UTC],\n       DATEDIFF(millisecond,t.CommitObservedAtUtc,t.SubscriberObservedAtUtc) AS [Latencia (ms)],\n       t.PreviousAmount AS [Monto anterior],\n       t.ExpectedAmount AS [Monto publicado],\n       t.SubscriberAmount AS [Monto en suscriptor],\n       t.ExpectedAmount-t.SubscriberAmount AS [Diferencia],\n       t.ErrorNumber AS [Error SQL]\nFROM monitor.LabUpdateTransactions AS t\nJOIN Ultima AS u ON u.RunId=t.RunId\nWHERE t.StartedAtUtc IS NOT NULL AND t.Article IN (${article:sqlstring}) ORDER BY t.PedidoId"
+        }
+      ],
+      "description": "Identificador de la transacción sintética del laboratorio (corrida y fila). El inicio, el commit confirmado y la llegada observada al suscriptor se guardan en UTC."
+    },
+    {
+      "id": 6,
+      "title": "Publicación y destino por artículo",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "mssql",
+        "uid": "replmonitor"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mssql",
+            "uid": "replmonitor"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH Ultima AS (\n    SELECT TOP (1) RunId FROM monitor.LabUpdateTransactions\n    WHERE $__timeFilter(StartedAtUtc)\n    ORDER BY StartedAtUtc DESC\n)\nSELECT N'ReplTestPub_Pub' AS [Publicación], N'ReplTestPub' AS [Base publicadora],\n       CONCAT(N'dbo.',t.Article) AS [Artículo publicado], N'ReplTestSub' AS [Base suscriptora],\n       CONCAT(N'dbo.',t.Article) AS [Tabla suscriptora],\n       COUNT(*) AS Transacciones, COUNT(t.CommitObservedAtUtc) AS Confirmadas,\nCOUNT(t.SubscriberObservedAtUtc) AS Replicadas,\nAVG(CONVERT(decimal(12,2),DATEDIFF(millisecond,t.CommitObservedAtUtc,t.SubscriberObservedAtUtc))) AS MediaMs,\nMAX(DATEDIFF(millisecond,t.CommitObservedAtUtc,t.SubscriberObservedAtUtc)) AS MaxMs\nFROM monitor.LabUpdateTransactions AS t JOIN Ultima AS u ON u.RunId=t.RunId\nWHERE t.Article IN (${article:sqlstring})\nGROUP BY t.Article ORDER BY t.Article"
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "article",
+        "label": "Artículo publicado",
+        "type": "query",
+        "datasource": {
+          "type": "mssql",
+          "uid": "replmonitor"
+        },
+        "query": "SELECT DISTINCT Article AS __text, Article AS __value FROM monitor.LabUpdateTransactions ORDER BY Article",
+        "definition": "SELECT DISTINCT Article AS __text, Article AS __value FROM monitor.LabUpdateTransactions ORDER BY Article",
+        "refresh": 1,
+        "includeAll": true,
+        "multi": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": []
+      }
+    ]
+  },
+  "version": 1
+}
