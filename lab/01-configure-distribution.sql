@@ -1,6 +1,6 @@
 /* =============================================================================
    01-configure-distribution.sql  -  Distribuidor local (Publisher = Distributor)
-   Estado: ESCRITO, NO EJECUTADO.   Idempotente: si.
+   Idempotente: si.
    Orden oficial (Microsoft Learn, "Configure publishing and distribution"):
      sp_adddistributor -> sp_adddistributiondb -> sp_adddistpublisher
    La contrasena de distributor_admin se autogenera (laboratorio local).

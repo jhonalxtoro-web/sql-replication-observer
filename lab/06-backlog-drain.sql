@@ -1,6 +1,6 @@
 /* =============================================================================
    06-backlog-drain.sql  -  Reanuda el Distribution Agent para vaciar el backlog
-   Estado: ESCRITO, NO EJECUTADO.
+
    Uso: sqlcmd -S <instancia> -E -b -i 06-backlog-drain.sql
    ============================================================================= */
 :on error exit

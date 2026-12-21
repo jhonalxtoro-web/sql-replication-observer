@@ -1,4 +1,4 @@
-# docker-compose.yml - Grafana para SQL Replication Observer (F4)
+# docker-compose.yml - Grafana para SQL Replication Observer
 # SQL Server NO va en este compose: el colector y ReplMonitor viven en el
 # Distribuidor real. Uso: cp .env.example .env  ->  editar  ->  docker compose up -d
 services:
@@ -13,7 +13,7 @@ services:
     cap_drop:
       - ALL
     ports:
-      # Solo localhost por defecto. Para exponerlo: reverse proxy con TLS (SECURITY.md, sección 4).
+      # Solo localhost por defecto. Para exponerlo: reverse proxy con TLS (docs/permisos.md).
       - "${GRAFANA_BIND_ADDR:-127.0.0.1}:${GRAFANA_PORT:-3000}:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}

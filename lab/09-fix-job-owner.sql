@@ -1,6 +1,6 @@
 /* =============================================================================
    09-fix-job-owner.sql  -  Cambia el propietario de los jobs de replicacion a 'sa' y los arranca
-   Estado: ESCRITO, NO EJECUTADO.   Idempotente: si.
+   Idempotente: si.
    Motivo: los jobs creados por replicacion quedan a nombre de quien ejecuto los scripts (una cuenta
    de dominio). Si el dominio no es alcanzable (error 15404 / 0x54b: sin VPN o red corporativa), el Agent
    no puede validar al propietario y el job falla antes de ejecutar ningun paso. Un login SQL (sa) no

@@ -1,6 +1,6 @@
 /* =============================================================================
    04-validate-replication.sql  -  Esta replicando de verdad el laboratorio?
-   Estado: ESCRITO, NO EJECUTADO. No modifica la configuracion; inserta UNA fila de
+   No modifica la configuracion; inserta UNA fila de
    prueba en ReplTestPub.dbo.Pedidos y espera 15 s a que llegue al suscriptor.
    Uso: sqlcmd -S <instancia> -E -i 04-validate-replication.sql
    Resultado: PASS / WARN / FAIL por prueba.

@@ -31,3 +31,6 @@ Thumbs.db
 
 # Datos persistentes de Grafana (si se monta volumen local)
 grafana-data/
+
+# Configuracion local del instalador
+install.config.psd1

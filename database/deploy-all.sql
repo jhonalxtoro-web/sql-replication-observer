@@ -7,11 +7,9 @@
 
    -b hace que sqlcmd termine con error si algun script falla.
    Orden: esquema -> procedimientos -> mantenimiento -> logins.
-   (03-jobs.sql se agrega en F3; el job necesitara que los logins existan.)
    ============================================================================= */
 :on error exit
 :r 01-schema.sql
 :r 02-procedures.sql
 :r ..\scripts\maintenance.sql
 :r 04-security-logins.sql
--- :r 03-jobs.sql        -- F3

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
   Ejecuta el laboratorio y el despliegue del observador paso a paso con sqlcmd.
-  Estado: ESCRITO, NO EJECUTADO. Solo laboratorio.
+  Solo laboratorio.
 
 .DESCRIPTION
   Detiene la secuencia ante el primer error. Pide las contrasenas de forma segura (no se muestran)
@@ -91,14 +91,15 @@ try {
         Invoke-Sql "Despliegue del observador (deploy-all)" (Join-Path $repoDir 'database') "deploy-all.sql"
         Invoke-Sql "Acceso del colector a la publicacion de laboratorio" $labDir "11-grant-collector-pal.sql"
 
-        # Valores del laboratorio para la prueba de permisos (riesgo R-1)
+        # Valores del laboratorio para la prueba de permisos
         $srvName = Get-Scalar "SELECT CONVERT(sysname, SERVERPROPERTY('ServerName'))"
         $env:Publisher    = $srvName
         $env:Subscriber   = $srvName
         $env:PublisherDb  = 'ReplTestPub'
         $env:Publication  = 'ReplTestPub_Pub'
         $env:SubscriberDb = 'ReplTestSub'
-        Invoke-Sql "Prueba de permisos (R-1)" (Join-Path $repoDir 'scripts') "test-permissions.sql" -NoBatchExit
+        $env:CollectorLogin = 'SQL_RepCollector'
+        Invoke-Sql "Prueba de permisos" (Join-Path $repoDir 'scripts') "test-permissions.sql" -NoBatchExit
 
         Write-Host "`n=== Primera recoleccion manual ===" -ForegroundColor Cyan
         & (Join-Path $repoDir 'collector\collect.ps1') -Server $Server -TrustServerCertificate
@@ -126,7 +127,7 @@ try {
 }
 finally {
     foreach ($v in 'CollectorPassword', 'GrafanaPassword', 'DistributionDb',
-                   'Publisher', 'Subscriber', 'PublisherDb', 'Publication', 'SubscriberDb', 'Rows') {
+                   'Publisher', 'Subscriber', 'PublisherDb', 'Publication', 'SubscriberDb', 'CollectorLogin', 'Rows') {
         Remove-Item "Env:$v" -ErrorAction SilentlyContinue
     }
 }

@@ -1,12 +1,11 @@
 /* =============================================================================
    maintenance.sql  -  Retencion y purga de historial
-   Fase: F2   |   Estado: ESCRITO, NO EJECUTADO (pendiente de prueba local)
    Proposito  : Eliminar filas fuera de retencion. Valores en monitor.Config:
                 RetentionDaysShort (30): PendingCommands, ReplicationLatency
                 RetentionDaysLong  (90): AgentHealth, Events
    Permisos   : EXECUTE via esquema [monitor]; la purga usa db_datawriter.
    Impacto    : Borrado por lotes de 5000 filas para no bloquear tablas.
-   Idempotente: Si. El job diario que la invoca se crea en F3.
+   Idempotente: Si. El job diario lo crea database/07-purge-job.sql.
    ============================================================================= */
 USE [ReplMonitor];
 GO

@@ -2,6 +2,14 @@
 
 ## [Sin publicar]
 
+### Instalación y limpieza
+
+- Instalador y desinstalador con archivo de configuración.
+- Permisos para la cuenta Windows del job, acceso parametrizado a publicaciones y job de purga.
+- Licencia MIT, guías en `docs/`, plantillas y CI.
+- Se retiran los procedimientos T-SQL de recolección sin uso.
+- El panel de laboratorio pasa a `lab/dashboards`.
+
 ### Agregado
 
 - Laboratorio de replicación transaccional con validación de la fila de prueba.

@@ -1,6 +1,6 @@
 /* =============================================================================
    03-create-test-subscription.sql  -  Base ReplTestSub y suscripcion push
-   Estado: ESCRITO, NO EJECUTADO tras el cambio.   Idempotente: si.
+   Idempotente: si.
    Suscriptor = la misma instancia. sp_addsubscription crea de forma implicita el job del
    Distribution Agent, que corre con la cuenta del servicio SQL Server Agent (SQL Server lo avisa
    con un Warning). No se pasan contrasenas.

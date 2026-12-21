@@ -1,6 +1,6 @@
 /* =============================================================================
    08-stop-agents.sql  -  Detiene y deshabilita los agentes de replicacion del laboratorio
-   Estado: ESCRITO, NO EJECUTADO.   Uso de emergencia: agentes que reintentan con credenciales
+   Uso de emergencia: agentes que reintentan con credenciales
    invalidas pueden bloquear la cuenta de Windows usada.
    Tambien lista los proxies/credenciales de SQL Server Agent para revision manual
    (NO elimina nada).
