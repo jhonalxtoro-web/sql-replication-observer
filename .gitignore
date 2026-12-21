@@ -34,3 +34,7 @@ grafana-data/
 
 # Configuracion local del instalador
 install.config.psd1
+
+# Entorno de pruebas
+codespaces/.env
+*.patch

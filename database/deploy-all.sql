@@ -11,5 +11,5 @@
 :on error exit
 :r 01-schema.sql
 :r 02-procedures.sql
-:r ..\scripts\maintenance.sql
+:r ../scripts/maintenance.sql
 :r 04-security-logins.sql

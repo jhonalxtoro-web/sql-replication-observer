@@ -1,0 +1,27 @@
+# Solo pruebas con datos inventados.
+services:
+  sql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    hostname: sqlrepl
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_AGENT_ENABLED: "true"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD:?}
+    ports: ["127.0.0.1:1433:1433"]
+    volumes: ["..:/repo:ro"]
+  grafana:
+    image: grafana/grafana:11.6.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_PASSWORD:?}
+      GF_SERVER_ROOT_URL: ${GF_ROOT_URL:?}
+      REPL_SQL_HOST: sql
+      REPL_SQL_PORT: "1433"
+      REPL_MONITOR_DB: ReplMonitor
+      GRAFANA_DS_USER: Grafana_ReadOnly
+      GRAFANA_DS_PASSWORD: ${GrafanaPassword:?}
+      SQL_ENCRYPT: "false"
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - ../dashboards/provisioning:/etc/grafana/provisioning:ro
+      - ../dashboards/grafana:/var/lib/grafana/dashboards:ro
