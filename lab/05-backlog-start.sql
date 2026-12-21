@@ -1,6 +1,6 @@
 /* =============================================================================
    05-backlog-start.sql  -  Crea backlog artificial para probar colector y dashboards
-   Estado: ESCRITO, NO EJECUTADO.
+
    Detiene el Distribution Agent de ReplTestSub y genera N inserciones en el publicador:
    los comandos quedan pendientes (visible en sp_replmonitorsubscriptionpendingcmds).
    Para reanudar y vaciar la cola: 06-backlog-drain.sql

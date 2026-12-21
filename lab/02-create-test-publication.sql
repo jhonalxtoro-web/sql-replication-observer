@@ -1,6 +1,6 @@
 /* =============================================================================
    02-create-test-publication.sql  -  Base ReplTestPub y publicacion transaccional
-   Estado: ESCRITO, NO EJECUTADO tras el cambio.   Idempotente: si.
+   Idempotente: si.
    Los agentes (Log Reader y Snapshot) se crean SIN credenciales: se ejecutan con la cuenta
    del servicio SQL Server Agent. Asi no se guarda ninguna contrasena de Windows ni se usa
    una cuenta de dominio personal (los reintentos con clave erronea bloquean la cuenta).

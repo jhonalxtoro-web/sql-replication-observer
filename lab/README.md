@@ -93,20 +93,7 @@ agente y la cola vuelve a 0.
 
 ## 7. Programar el colector
 
-En SQL Server Agent, configure un proxy habilitado para CmdExec con una credencial de Windows
-dedicada. La cuenta del proxy necesita leer el script en disco y conectarse a SQL Server con
-autenticación integrada. Dé a ese login los permisos de recolección en `ReplMonitor`, el rol
-`replmonitor` en la base de distribución y acceso a la publicación para consultar el backlog.
-El propietario del job debe tener `SQLAgentUserRole` en `msdb` y acceso al proxy. El instalador
-se ejecuta desde una sesión con permisos para administrar SQL Agent.
-
-```powershell
-.\scripts\install-collector-job.ps1 -Server '<instancia-laboratorio>' -Proxy 'ReplMonitorCmdExec' -Owner 'SQL_RepCollector' -TrustServerCertificate -StartNow
-```
-
-El intervalo predeterminado es 5 minutos. Verifique el historial del job y compruebe que aparezcan
-dos eventos nuevos con estado `OK`, uno después del arranque manual y otro después del horario.
-Use `-TrustServerCertificate` para el certificado autofirmado de este laboratorio.
+Siga la [guía de instalación](../docs/instalacion.md).
 
 Para Grafana con Docker Desktop, copie `.env.example` a `.env`. Configure
 `REPL_SQL_HOST=host.docker.internal`, `REPL_SQL_PORT=1433` y una versión fija de la imagen oficial
@@ -132,7 +119,7 @@ intervalo seleccionado. La respuesta de `/api/health` solo valida el servicio de
 
 La corrida inserta pedidos sintéticos, espera que se repliquen y ejecuta un UPDATE por conexión.
 Cada transacción cambia el monto de un pedido distinto de 10 a 11. Las filas se conservan para
-comparar los resultados. En **Concurrencia de UPDATE — laboratorio**, el gráfico muestra una
+comparar los resultados. Importe en Grafana `lab/dashboards/lab-concurrent-updates.json`. En **Concurrencia de UPDATE — laboratorio**, el gráfico muestra una
 barra por pedido y la tabla muestra la operación, la tabla de origen, el estado y la diferencia
 de monto entre el valor esperado y el observado en el suscriptor.
 

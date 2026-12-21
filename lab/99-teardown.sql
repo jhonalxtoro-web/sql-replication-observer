@@ -1,6 +1,6 @@
 /* =============================================================================
    99-teardown.sql  -  Elimina el laboratorio (ReplTestPub, ReplTestSub, opcionalmente el Distribuidor)
-   Estado: ESCRITO, NO EJECUTADO.   *** DESTRUCTIVO: SOLO PARA EL LABORATORIO ***
+   *** DESTRUCTIVO: SOLO PARA EL LABORATORIO ***
    Variables sqlcmd OBLIGATORIAS:
        ConfirmLab      debe valer exactamente SI_LAB
        DropDistributor SI para eliminar tambien la base distribution y la configuracion

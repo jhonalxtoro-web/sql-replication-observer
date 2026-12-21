@@ -1,6 +1,5 @@
 /* =============================================================================
    01-schema.sql  -  Esquema y tablas de ReplMonitor
-   Fase: F2   |   Estado: ESCRITO, NO EJECUTADO (pendiente de prueba local)
    Proposito  : Crear la base ReplMonitor, el esquema [monitor] y las tablas de
                 historial. Solo contadores y metadatos; NUNCA payload de comandos.
    Permisos   : Ejecutar con un sysadmin (crea la base de datos).
@@ -120,7 +119,7 @@ BEGIN
     (
         HealthId                       bigint        IDENTITY(1,1) NOT NULL CONSTRAINT PK_monitor_AgentHealth PRIMARY KEY CLUSTERED,
         CollectedAtUtc                 datetime2(0)  NOT NULL,
-        AgentType                      varchar(30)   NOT NULL,   -- 'Distribution' (otros agentes: F3)
+        AgentType                      varchar(30)   NOT NULL,   -- 'Distribution'
         AgentName                      sysname       NULL,
         Publisher                      sysname       NOT NULL,
         PublisherDb                    sysname       NOT NULL,

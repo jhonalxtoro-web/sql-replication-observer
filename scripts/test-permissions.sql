@@ -1,21 +1,14 @@
-/* =============================================================================
-   test-permissions.sql  -  Cierra la decision abierta DA-1 / riesgo R-1
-   Ejecutar como sysadmin en el Distribuidor
-   DESPUES de 04-security-logins.sql, en modo SQLCMD:
-
-     sqlcmd -S <distribuidor> -E -i test-permissions.sql ^
-        -v DistributionDb="distribution" Publisher="PUB01" PublisherDb="MiBase" ^
-           Publication="MiPublicacion" Subscriber="SUB01" SubscriberDb="MiBaseSub"
-
-   Que hace: suplanta a SQL_RepCollector (EXECUTE AS LOGIN) y prueba cada
-   procedimiento. Imprime OK o FALLO con el numero de error. No modifica datos.
-   Si la prueba 3 falla por permisos, el riesgo R-1 sigue abierto (ver SECURITY.md 3.1).
-   ============================================================================= */
+/* test-permissions.sql - Verifica los permisos de recoleccion de un login.
+   Ejecutar como sysadmin en el Distribuidor, despues de instalar:
+     sqlcmd -S <distribuidor> -E -i test-permissions.sql -v CollectorLogin="DOMINIO\cuenta" ^
+       DistributionDb="distribution" Publisher="PUB01" PublisherDb="MiBase" ^
+       Publication="MiPublicacion" Subscriber="SUB01" SubscriberDb="MiBaseSub"
+   Suplanta al login y prueba cada procedimiento. No modifica datos. */
 SET NOCOUNT ON;
 USE [$(DistributionDb)];
 GO
 
-EXECUTE AS LOGIN = N'SQL_RepCollector';
+EXECUTE AS LOGIN = N'$(CollectorLogin)';
 PRINT CONCAT(N'Contexto: ', SUSER_SNAME());
 
 BEGIN TRY
@@ -36,10 +29,10 @@ BEGIN TRY
     EXEC sp_replmonitorsubscriptionpendingcmds
          @publisher = N'$(Publisher)', @publisher_db = N'$(PublisherDb)', @publication = N'$(Publication)',
          @subscriber = N'$(Subscriber)', @subscriber_db = N'$(SubscriberDb)', @subscription_type = 0;
-    PRINT N'Prueba 3 sp_replmonitorsubscriptionpendingcmds (R-1): OK -> acceso a backlog verificado';
+    PRINT N'Prueba 3 sp_replmonitorsubscriptionpendingcmds: OK -> acceso a backlog verificado';
 END TRY
 BEGIN CATCH
-    PRINT CONCAT(N'Prueba 3 sp_replmonitorsubscriptionpendingcmds (R-1): FALLO ', ERROR_NUMBER(), N' - ', ERROR_MESSAGE());
+    PRINT CONCAT(N'Prueba 3 sp_replmonitorsubscriptionpendingcmds: FALLO ', ERROR_NUMBER(), N' - ', ERROR_MESSAGE());
 END CATCH
 GO
 

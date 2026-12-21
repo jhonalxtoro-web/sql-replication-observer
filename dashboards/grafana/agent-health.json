@@ -224,7 +224,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Duración del colector",
-      "description": "Milisegundos por ejecución (monitor.Events). Sirve para medir el impacto del colector (criterio F3).",
+      "description": "Milisegundos por ejecución (monitor.Events). Sirve para medir el impacto del colector.",
       "datasource": {
         "type": "mssql",
         "uid": "replmonitor"
@@ -279,7 +279,7 @@
       "id": 4,
       "type": "table",
       "title": "Errores y advertencias por tipo",
-      "description": "Agrupado por número de error. Un error de permisos en pendingcmds indica que el riesgo R-1 sigue abierto.",
+      "description": "Agrupado por número de error. Un error de permisos en pendingcmds indica que la cuenta no está en la lista de acceso de la publicación.",
       "datasource": {
         "type": "mssql",
         "uid": "replmonitor"

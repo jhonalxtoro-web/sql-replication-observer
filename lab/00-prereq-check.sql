@@ -1,6 +1,6 @@
 /* =============================================================================
    00-prereq-check.sql  -  Validacion de prerrequisitos del laboratorio
-   Estado: ESCRITO, NO EJECUTADO. Solo lectura (no modifica nada).
+   Solo lectura (no modifica nada).
    Ejecutar como sysadmin en la instancia donde se montara el laboratorio:
      sqlcmd -S <instancia> -E -i 00-prereq-check.sql
    Resultado: tabla con PASS / WARN / FAIL / INFO. No continue si hay FAIL.
